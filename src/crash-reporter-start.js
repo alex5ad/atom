@@ -1,3 +1,4 @@
+// @ts-check
 module.exports = function(params) {
   const { crashReporter } = require('electron');
   const os = require('os');
