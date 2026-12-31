@@ -57,11 +57,16 @@ jobs:
         run: |
           cd script && npm install --legacy-peer-deps --ignore-scripts
 
+      - name: Setup MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Setup Windows build tools
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           echo "GYP_MSVS_VERSION=2022" >> $env:GITHUB_ENV
+          echo "npm_config_msvs_version=2022" >> $env:GITHUB_ENV
 
       - name: Patch and rebuild native modules
         if: runner.os != 'Windows'
