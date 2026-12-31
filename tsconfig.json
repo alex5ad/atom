@@ -21,7 +21,10 @@
     "src/main-process/atom-application.js",
     "src/main-process/atom-window.js",
     "src/main-process/auto-update-manager.js",
-    "src/main-process/start.js"
+    "src/main-process/parse-command-line.js",
+    "src/main-process/start.js",
+    "src/notification-manager.js",
+    "src/uri-handler-registry.js"
   ],
   "exclude": [
     "node_modules",

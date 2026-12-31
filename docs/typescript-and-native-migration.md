@@ -14,6 +14,8 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/menu-helpers.js`
 - `src/module-cache.js`
 - `src/native-compile-cache.js`
+- `src/notification-manager.js`
+- `src/uri-handler-registry.js`
 - `src/wasm-text-scan.js`
 - `src/application-delegate.js`
 - `src/get-window-load-settings.js`
@@ -22,6 +24,7 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/main-process/atom-application.js`
 - `src/main-process/atom-window.js`
 - `src/main-process/auto-update-manager.js`
+- `src/main-process/parse-command-line.js`
 - `src/main-process/start.js`
 
 ## Next good TS targets
