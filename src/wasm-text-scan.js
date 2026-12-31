@@ -1,6 +1,6 @@
 // @ts-check
 // Optional WASM-accelerated text scan helpers.
-// Falls back to JS when the WASM binary is not built/available.
+// Uses WASM for Buffer/Uint8Array byte input when available; falls back to JS.
 
 let wasmExports = null;
 let loadAttempted = false;
@@ -24,7 +24,6 @@ function tryLoad() {
     );
     if (!fs.existsSync(wasmPath)) return null;
     const bytes = fs.readFileSync(wasmPath);
-    // sync instantiation is fine for a tiny module
     const mod = new WebAssembly.Module(bytes);
     const instance = new WebAssembly.Instance(mod, {});
     wasmExports = /** @type {any} */ (instance.exports);
@@ -51,18 +50,63 @@ function nextLineBreakJS(text, start = 0) {
 }
 
 function countLineFeeds(text) {
-  if (typeof text !== 'string') return 0;
+  if (typeof text === 'string') return countLineFeedsJS(text);
+  const buf = asByteArray(text);
   const w = tryLoad();
-  if (!w || typeof w.count_line_feeds !== 'function' || typeof w.memory === 'undefined') {
-    return countLineFeedsJS(text);
+  if (buf && w && typeof w.count_line_feeds === 'function' && w.memory) {
+    return countLineFeedsWasm(w, buf);
   }
-  // Fallback to JS for now: UTF-16 JS strings need encoding for the byte-oriented WASM ABI.
-  // The WASM path is ready for Buffer/Uint8Array inputs in the next integration step.
-  return countLineFeedsJS(text);
+  if (buf) return countLineFeedsJS(Buffer.from(buf).toString('utf8'));
+  return 0;
 }
 
 function nextLineBreak(text, start = 0) {
-  return nextLineBreakJS(text, start);
+  if (typeof text === 'string') return nextLineBreakJS(text, start);
+  const buf = asByteArray(text);
+  const w = tryLoad();
+  if (buf && w && typeof w.next_line_break === 'function' && w.memory) {
+    return nextLineBreakWasm(w, buf, start);
+  }
+  if (buf) return nextLineBreakJS(Buffer.from(buf).toString('utf8'), start);
+  return -1;
+}
+
+function asByteArray(value) {
+  if (!value) return null;
+  if (Buffer.isBuffer(value)) return value;
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  return null;
+}
+
+function countLineFeedsWasm(w, buf) {
+  const ptr = ensureMemory(w, buf.length);
+  const mem = new Uint8Array(w.memory.buffer);
+  mem.set(buf, ptr);
+  return w.count_line_feeds(ptr, buf.length) >>> 0;
+}
+
+function nextLineBreakWasm(w, buf, start) {
+  const ptr = ensureMemory(w, buf.length);
+  const mem = new Uint8Array(w.memory.buffer);
+  mem.set(buf, ptr);
+  return w.next_line_break(ptr, buf.length, start) | 0;
+}
+
+// Bump allocator: simple, safe for single-threaded sync calls.
+let heapOffset = 1024;
+function ensureMemory(w, size) {
+  const needed = heapOffset + size;
+  const pageSize = 65536;
+  const current = w.memory.buffer.byteLength;
+  if (needed > current) {
+    const pages = Math.ceil((needed - current) / pageSize);
+    w.memory.grow(pages);
+  }
+  const ptr = heapOffset;
+  heapOffset += size;
+  // reset occasionally to avoid unbounded growth in long sessions
+  if (heapOffset > 1024 * 1024) heapOffset = 1024;
+  return ptr;
 }
 
 module.exports = {
