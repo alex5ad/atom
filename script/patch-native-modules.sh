@@ -10,9 +10,9 @@ PYTHON=python3
 command -v python3 >/dev/null 2>&1 || PYTHON=python
 sedi() {
   if sed --version >/dev/null 2>&1; then
-    sedi "$@"
+    sed -i "$@"
   else
-    sedi '' "$@"
+    sed -i '' "$@"
   fi
 }
 
