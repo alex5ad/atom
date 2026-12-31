@@ -1,14 +1,17 @@
 // @ts-check
-const { ipcRenderer } = require('electron');
+const { ipcRenderer } = require('electron') as typeof import('electron');
 
-/** @type {any} */
-let windowLoadSettings = null;
+export interface WindowLoadSettings {
+  [key: string]: any;
+}
 
-module.exports = () => {
+let windowLoadSettings: WindowLoadSettings | null = null;
+
+function getWindowLoadSettings(): WindowLoadSettings {
   if (!windowLoadSettings) {
-    windowLoadSettings = JSON.parse(
-      ipcRenderer.sendSync('get-load-settings')
-    );
+    windowLoadSettings = JSON.parse(ipcRenderer.sendSync('get-load-settings')) as WindowLoadSettings;
   }
   return windowLoadSettings;
-};
+}
+
+module.exports = getWindowLoadSettings;

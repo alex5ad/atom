@@ -1,50 +1,49 @@
 // @ts-check
-const Disposable = require('event-kit').Disposable;
-let ipcRenderer = null;
-let ipcMain = null;
-let BrowserWindow = null;
+const { Disposable } = require('event-kit') as { Disposable: any };
+
+let ipcRenderer: any = null;
+let ipcMain: any = null;
+let BrowserWindow: any = null;
 
 let nextResponseChannelId = 0;
 
-exports.on = function(emitter, eventName, callback) {
+function on(emitter: any, eventName: string, callback: (...args: any[]) => void): any {
   emitter.on(eventName, callback);
   return new Disposable(() => emitter.removeListener(eventName, callback));
-};
+}
 
-exports.call = function(channel, ...args) {
+function call(channel: string, ...args: any[]): Promise<any> {
   if (!ipcRenderer) {
-    ipcRenderer = require('electron').ipcRenderer;
+    ipcRenderer = (require('electron') as typeof import('electron')).ipcRenderer;
     ipcRenderer.setMaxListeners(20);
   }
 
   const responseChannel = `ipc-helpers-response-${nextResponseChannelId++}`;
 
   return new Promise(resolve => {
-    ipcRenderer.on(responseChannel, (event, result) => {
+    ipcRenderer.on(responseChannel, (_event: any, result: any) => {
       ipcRenderer.removeAllListeners(responseChannel);
       resolve(result);
     });
 
     ipcRenderer.send(channel, responseChannel, ...args);
   });
-};
+}
 
-exports.respondTo = function(channel, callback) {
+function respondTo(channel: string, callback: (browserWindow: any, ...args: any[]) => any): any {
   if (!ipcMain) {
-    const electron = require('electron');
-    ipcMain = electron.ipcMain;
-    BrowserWindow = electron.BrowserWindow;
+    const electron = require('electron') as typeof import('electron');
+    ipcMain = (electron as any).ipcMain;
+    BrowserWindow = (electron as any).BrowserWindow;
   }
 
-  return exports.on(
-    ipcMain,
-    channel,
-    async (event, responseChannel, ...args) => {
-      const browserWindow = BrowserWindow.fromWebContents(event.sender);
-      const result = await callback(browserWindow, ...args);
-      if (!event.sender.isDestroyed()) {
-        event.sender.send(responseChannel, result);
-      }
+  return on(ipcMain, channel, async (event: any, responseChannel: string, ...args: any[]) => {
+    const browserWindow = BrowserWindow.fromWebContents(event.sender);
+    const result = await callback(browserWindow, ...args);
+    if (!event.sender.isDestroyed()) {
+      event.sender.send(responseChannel, result);
     }
-  );
-};
+  });
+}
+
+module.exports = { on, call, respondTo };

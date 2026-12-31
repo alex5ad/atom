@@ -9,7 +9,7 @@ let TypeScriptSimple = null;
 let typescriptVersionDir = null;
 
 const defaultOptions = {
-  transforms: ['typescript']
+  transforms: ['imports', 'typescript']
 };
 
 exports.shouldCompile = function() {
@@ -50,7 +50,7 @@ exports.compile = function(sourceCode, filePath) {
 
   if (sucrase && sucrase.transform) {
     const result = sucrase.transform(sourceCode, {
-      transforms: ['typescript'],
+      transforms: ['imports', 'typescript'],
       filePath
     });
     return result.code;

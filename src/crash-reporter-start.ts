@@ -1,14 +1,19 @@
 // @ts-check
-module.exports = function(params) {
-  const { crashReporter } = require('electron');
-  const os = require('os');
+const { crashReporter } = require('electron') as typeof import('electron');
+const os = require('os');
+
+interface CrashReporterParams {
+  uploadToServer?: boolean;
+  releaseChannel?: string;
+}
+
+module.exports = function(params: CrashReporterParams): void {
   const platformRelease = os.release();
   const arch = os.arch();
   const { uploadToServer, releaseChannel } = params;
 
-  // Atom's crash report endpoint was sunset. Only start the crash reporter
-  // when a valid submit URL is configured via the environment; otherwise
-  // skip it so Electron 29+ does not throw on a null submitURL.
+  // Only start the crash reporter when an explicit replacement URL is configured
+  // to avoid noisy startup errors.
   const submitURL = process.env.ATOM_CRASH_REPORT_URL;
   if (!submitURL) return;
 
@@ -17,6 +22,6 @@ module.exports = function(params) {
     companyName: 'GitHub',
     submitURL,
     uploadToServer: Boolean(uploadToServer),
-    extra: { platformRelease, arch, releaseChannel }
-  });
+    extra: { platformRelease, arch, releaseChannel } as any
+  } as any);
 };

@@ -60,6 +60,9 @@ jobs:
           chmod +x script/patch-native-modules.sh
           ./script/patch-native-modules.sh
 
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Smoke launch (Linux)
         if: runner.os == 'Linux'
         shell: bash
