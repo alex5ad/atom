@@ -5,7 +5,7 @@
 set -e
 
 export ATOM_API_URL="${ATOM_API_URL:-https://api.pulsar-edit.dev}"
-export ATOM_PACKAGES_URL="${ATOM_PACKAGES_URL:-https://web.pulsar-edit.dev/packages}"
+export ATOM_PACKAGES_URL="${ATOM_PACKAGES_URL:-https://api.pulsar-edit.dev/api/packages}"
 export ATOM_RESOURCE_PATH="${ATOM_RESOURCE_PATH:-}"
 
 # Find a real apm/ppm (not this wrapper)
