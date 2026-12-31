@@ -1,3 +1,4 @@
+// @ts-check
 const path = require('path');
 let normalizePackageData = null;
 
@@ -186,12 +187,22 @@ module.exports = class PackageManager {
   // Public: Get the path to the apm command.
   //
   // Uses the value of the `core.apmPath` config setting if it exists.
+  // If not, returns the path to a wrapper script that redirects to
+  // Pulsar's package manager API.
   //
   // Return a {String} file path to apm.
   getApmPath() {
     const configPath = atom.config.get('core.apmPath');
     if (configPath || this.apmPath) {
       return configPath || this.apmPath;
+    }
+
+    // Check for the apm wrapper that redirects to Pulsar's package manager API
+    const scriptDir = path.join(__dirname, '..', 'script', 'apm-wrapper');
+    const wrapperPath = path.join(scriptDir, process.platform === 'win32' ? 'apm.cmd' : 'apm');
+    if (fs.isFileSync(wrapperPath)) {
+      this.apmPath = wrapperPath;
+      return this.apmPath;
     }
 
     const commandName = process.platform === 'win32' ? 'apm.cmd' : 'apm';

@@ -5,13 +5,17 @@ module.exports = function(params) {
   const arch = os.arch();
   const { uploadToServer, releaseChannel } = params;
 
-  const parsedUploadToServer = uploadToServer !== null ? uploadToServer : false;
+  // Atom's crash report endpoint was sunset. Only start the crash reporter
+  // when a valid submit URL is configured via the environment; otherwise
+  // skip it so Electron 29+ does not throw on a null submitURL.
+  const submitURL = process.env.ATOM_CRASH_REPORT_URL;
+  if (!submitURL) return;
 
   crashReporter.start({
     productName: 'Atom',
     companyName: 'GitHub',
-    submitURL: 'https://atom.io/crash_reports',
-    parsedUploadToServer,
+    submitURL,
+    uploadToServer: Boolean(uploadToServer),
     extra: { platformRelease, arch, releaseChannel }
   });
 };

@@ -41,6 +41,8 @@ module.exports = function start(resourcePath, devResourcePath, startTime) {
   app.allowRendererProcessReuse = false;
 
   app.commandLine.appendSwitch('enable-experimental-web-platform-features');
+  app.commandLine.appendSwitch('disable-gpu');
+  app.commandLine.appendSwitch('disable-gpu-sandbox');
 
   const args = parseCommandLine(process.argv.slice(1));
 

@@ -1,3 +1,4 @@
+// @ts-check
 const { EventEmitter } = require('events');
 const os = require('os');
 const path = require('path');
@@ -29,7 +30,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
       'atom.png'
     );
     this.updateUrlPrefix =
-      process.env.ATOM_UPDATE_URL_PREFIX || 'https://atom.io';
+      process.env.ATOM_UPDATE_URL_PREFIX || 'https://pulsar.packages.io';
   }
 
   initialize() {
@@ -119,6 +120,11 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     }
   }
 
+  /**
+   * Sets the state and optional error message.
+   * @param {string} state - The state to set.
+   * @param {string?} errorMessage - Optional error message.
+   */
   setState(state, errorMessage) {
     if (this.state === state) return;
     this.state = state;
@@ -126,14 +132,25 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     this.emit('state-changed', this.state);
   }
 
+  /**
+   * Gets the current state.
+   * @returns {string} The current state.
+   */
   getState() {
     return this.state;
   }
 
+  /**
+   * Gets the current error message.
+   * @returns {string?} The error message, if any.
+   */
   getErrorMessage() {
     return this.errorMessage;
   }
 
+  /**
+   * Schedules an update check.
+   */
   scheduleUpdateCheck() {
     // Only schedule update check periodically if running in release version and
     // and there is no existing scheduled update check.
@@ -145,6 +162,9 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     }
   }
 
+  /**
+   * Cancels a scheduled update check.
+   */
   cancelScheduledUpdateCheck() {
     if (this.checkForUpdatesIntervalID) {
       clearInterval(this.checkForUpdatesIntervalID);
@@ -152,6 +172,11 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     }
   }
 
+  /**
+   * Checks for updates.
+   * @param {Object?} options - Options.
+   * @param {boolean?} options.hidePopups - Whether to hide popups.
+   */
   check({ hidePopups } = {}) {
     if (!hidePopups) {
       autoUpdater.once('update-not-available', this.onUpdateNotAvailable);
@@ -161,6 +186,9 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     if (!this.testMode) autoUpdater.checkForUpdates();
   }
 
+  /**
+   * Installs an available update.
+   */
   install() {
     if (!this.testMode) autoUpdater.quitAndInstall();
   }
@@ -194,6 +222,10 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     });
   }
 
+  /**
+   * Gets all windows that have update-related events.
+   * @returns {Array} Array of windows.
+   */
   getWindows() {
     return global.atomApplication.getAllWindows();
   }

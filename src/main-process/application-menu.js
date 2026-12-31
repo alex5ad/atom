@@ -1,3 +1,4 @@
+// @ts-check
 const { app, Menu } = require('electron');
 const _ = require('underscore-plus');
 const MenuHelpers = require('../menu-helpers');

@@ -1,5 +1,5 @@
 // This is loaded by atom-environment.coffee. See
-// https://atom.io/docs/api/latest/Config for more information about config
+// https://github.com/atom/atom/blob/master/docs/atom.schema.json for more information about config
 // schemas.
 const configSchema = {
   core: {
@@ -394,8 +394,8 @@ const configSchema = {
       },
       useTreeSitterParsers: {
         type: 'boolean',
-        default: true,
-        description: 'Use Tree-sitter parsers for supported languages.'
+        default: false,
+        description: 'Use Tree-sitter parsers for supported languages. (Disabled by default in this build due to native-module instability; TextMate grammars are used instead.)'
       },
       colorProfile: {
         description:

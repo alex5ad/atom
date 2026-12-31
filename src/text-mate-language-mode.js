@@ -5,7 +5,26 @@ const TokenizedLine = require('./tokenized-line');
 const TokenIterator = require('./token-iterator');
 const ScopeDescriptor = require('./scope-descriptor');
 const NullGrammar = require('./null-grammar');
-const { OnigRegExp } = require('oniguruma');
+let OnigRegExp;
+try {
+  ({ OnigRegExp } = require('oniguruma'));
+} catch (e) {
+  class OnigRegExp {
+    constructor(pattern) {
+      this.re = new RegExp(pattern);
+    }
+    testSync(line) {
+      this.re.lastIndex = 0;
+      const m = this.re.exec(line);
+      return m ? m[0] : null;
+    }
+    searchSync(line) {
+      this.re.lastIndex = 0;
+      const m = this.re.exec(line);
+      return m ? m.index : -1;
+    }
+  }
+}
 const {
   toFirstMateScopeId,
   fromFirstMateScopeId

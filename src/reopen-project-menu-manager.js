@@ -68,12 +68,10 @@ module.exports = class ReopenProjectMenuManager {
   async applyWindowsJumpListRemovals() {
     if (process.platform !== 'win32') return;
     if (this.app === undefined) {
-      this.app = require('electron').remote.app;
+      this.app = null; // Windows jump list handled by main process
     }
 
-    const removed = this.app
-      .getJumpListSettings()
-      .removedItems.map(i => i.description);
+    const removed = ipcRenderer.sendSync('get-jump-list-removed-items');
     if (removed.length === 0) return;
     for (let project of this.historyManager.getProjects()) {
       if (
@@ -89,10 +87,10 @@ module.exports = class ReopenProjectMenuManager {
   updateWindowsJumpList() {
     if (process.platform !== 'win32') return;
     if (this.app === undefined) {
-      this.app = require('electron').remote.app;
+      this.app = null; // Windows jump list handled by main process
     }
 
-    this.app.setJumpList([
+    ipcRenderer.send('set-jump-list', [
       {
         type: 'custom',
         name: 'Recent Projects',

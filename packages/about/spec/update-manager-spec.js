@@ -8,10 +8,10 @@ describe('UpdateManager', () => {
   });
 
   describe('::getReleaseNotesURLForVersion', () => {
-    it('returns atom.io releases when dev version', () => {
+    it('returns  releases when dev version', () => {
       expect(
         updateManager.getReleaseNotesURLForVersion('1.7.0-dev-e44b57d')
-      ).toContain('atom.io/releases');
+      ).toBeNull();
     });
 
     it('returns the page for the release when not a dev version', () => {

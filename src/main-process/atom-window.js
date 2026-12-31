@@ -1,3 +1,4 @@
+// @ts-check
 const {
   BrowserWindow,
   app,
@@ -5,6 +6,13 @@ const {
   ipcMain,
   nativeImage
 } = require('electron');
+let electronRemote;
+try {
+  electronRemote = require('@electron/remote/main');
+  electronRemote.initialize();
+} catch (e) {
+  electronRemote = null;
+}
 const getAppName = require('../get-app-name');
 const path = require('path');
 const url = require('url');
@@ -55,14 +63,25 @@ module.exports = class AtomWindow extends EventEmitter {
         // (Ref: https://github.com/atom/atom/pull/12696#issuecomment-290496960)
         disableBlinkFeatures: 'Auxclick',
         nodeIntegration: true,
+        // Electron 20+ enables sandbox by default (disables Node integration),
+        // and Electron 12+ enables contextIsolation by default (hides Node
+        // globals from the main world). Atom's renderer bootstrap uses require()
+        // directly, so both must be explicitly disabled.
+        sandbox: false,
+        contextIsolation: false,
         webviewTag: true,
 
         // TodoElectronIssue: remote module is deprecated https://www.electronjs.org/docs/breaking-changes#default-changed-enableremotemodule-defaults-to-false
-        enableRemoteModule: true,
+        // In Electron 11 -> 29, we remove enableRemoteModule and gradually
+        // replace remote usage with ipcRenderer/contextBridge patterns.
+        enableRemoteModule: false,
         // node support in threads
         nodeIntegrationInWorker: true
       },
-      simpleFullscreen: this.getSimpleFullscreen()
+      simpleFullscreen: this.getSimpleFullscreen(),
+      autoHideMenuBar: this.atomApplication.config && typeof this.atomApplication.config.get === 'function'
+        ? this.atomApplication.config.get('core.autoHideMenuBar') === true
+        : false
     };
 
     // Don't set icon on Windows so the exe's ico will be used as window and
@@ -77,6 +96,14 @@ module.exports = class AtomWindow extends EventEmitter {
     const BrowserWindowConstructor =
       settings.browserWindowConstructor || BrowserWindow;
     this.browserWindow = new BrowserWindowConstructor(options);
+
+    if (electronRemote && this.browserWindow && this.browserWindow.webContents) {
+      try {
+        electronRemote.enable(this.browserWindow.webContents);
+      } catch (e) {
+        // ignore; remote compat shim in renderer may still work
+      }
+    }
 
     Object.defineProperty(this.browserWindow, 'loadSettingsJSON', {
       get: () =>

@@ -1,0 +1,277 @@
+#!/bin/bash
+# Patches third-party native addons so they compile against Electron 29 / V8 10+ / GCC 14.
+# Run after `npm install --legacy-peer-deps --ignore-scripts` and before `npx electron-rebuild`.
+
+set -e
+cd "$(dirname "$0")/.."
+
+echo "==> Upgrading nan to 2.30.0 (V8 10+ support)"
+if [ -d node_modules/nan ]; then
+  npm install nan@2.30.0 --legacy-peer-deps --ignore-scripts --no-save > /dev/null 2>&1 || true
+fi
+# Replace any old nested nan copies
+for d in $(find node_modules -path "*/node_modules/nan/package.json" 2>/dev/null | xargs -r dirname); do
+  rm -rf "$d"
+  cp -r node_modules/nan "$d"
+done
+
+echo "==> @atom/fuzzy-native: add <cstdint>"
+sed -i 's/#include <memory>/#include <cstdint>\n#include <memory>/' \
+  node_modules/@atom/fuzzy-native/src/MatcherBase.h
+
+echo "==> @atom/watcher: replace removed v8::ArrayBuffer::Contents / external-memory New()"
+python3 - <<'PYEOF'
+p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
+c = open(p).read()
+if 'do not delete' not in c:
+    c = c.replace('using Contents = v8::ArrayBuffer::Contents;\n', '')
+    c = c.replace('Contents cb_contents = cb_array->GetContents();', 'auto cb_contents = cb_array->GetBackingStore();')
+    c = c.replace('cb_contents.Data()', 'cb_contents->Data()')
+    c = c.replace('cb_contents.ByteLength()', 'cb_contents->ByteLength()')
+    c = c.replace("  Local<ArrayBuffer> fn_addr =\n    ArrayBuffer::New(Isolate::GetCurrent(), static_cast<void *>(payload), sizeof(FnCallback *));",
+"  intptr_t payload_val = reinterpret_cast<intptr_t>(&fn);\n\n  Local<ArrayBuffer> fn_addr =\n    ArrayBuffer::New(Isolate::GetCurrent(), sizeof(intptr_t));\n  memcpy(fn_addr->GetBackingStore()->Data(), &payload_val, sizeof(intptr_t));")
+    c = c.replace('delete payload;', '// Backing store is owned by the ArrayBuffer (V8 10+); do not delete.')
+    open(p, 'w').write(c)
+    print('patched watcher')
+else:
+    print('watcher already patched')
+PYEOF
+
+echo "==> superstring: <cstdint> + V8 BackingStore / GetCreationContext"
+sed -i 's/#include "optional.h"/#include <cstdint>\n#include "optional.h"/' \
+  node_modules/superstring/src/core/regex.h
+python3 - <<'PYEOF'
+p = 'node_modules/superstring/src/bindings/text-buffer-wrapper.cc'
+c = open(p).read()
+c = c.replace('buffer->GetContents().Data()', 'buffer->GetBackingStore()->Data()')
+c = c.replace('positions_buffer->GetContents().Data()', 'positions_buffer->GetBackingStore()->Data()')
+c = c.replace('callback->CreationContext()->Global()', 'callback->GetCreationContext().ToLocalChecked()->Global()')
+open(p, 'w').write(c)
+PYEOF
+
+echo "==> oniguruma: modern C function pointer prototypes"
+python3 - <<'PYEOF'
+p = 'node_modules/oniguruma/deps/onig/st.h'
+c = open(p).read()
+c = c.replace('int (*compare)();', 'int (*compare)(st_data_t, st_data_t);')
+c = c.replace('int (*hash)();', 'int (*hash)(st_data_t);')
+c = c.replace('int st_foreach _((st_table *, int (*)(ANYARGS), st_data_t));',
+              'int st_foreach _((st_table *, int (*)(st_data_t, st_data_t, st_data_t), st_data_t));')
+open(p, 'w').write(c)
+
+p = 'node_modules/oniguruma/deps/onig/st.c'
+c = open(p).read()
+c = c.replace('    int (*func)();', '    int (*func)(st_data_t, st_data_t, st_data_t);')
+open(p, 'w').write(c)
+PYEOF
+
+echo "==> tree-sitter: fetch missing submodule + V8 BackingStore / GetCreationContext"
+if [ ! -f node_modules/tree-sitter/vendor/tree-sitter/lib/src/lib.c ]; then
+  git clone --depth 1 --branch 0.17.1 https://github.com/tree-sitter/tree-sitter.git \
+    node_modules/tree-sitter/vendor/tree-sitter
+fi
+python3 - <<'PYEOF'
+p = 'node_modules/tree-sitter/src/conversions.cc'
+c = open(p).read()
+c = c.replace(
+  '''  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
+  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), point_transfer_buffer, 2 * sizeof(uint32_t));''',
+  '''  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
+  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->GetBackingStore()->Data());''')
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/logger.cc'
+c = open(p).read().replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/node.cc'
+c = open(p).read()
+old_orig = """    if (transfer_buffer) {
+      free(transfer_buffer);
+    }
+    transfer_buffer_length = new_length;
+    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));"""
+new_fixed = """    transfer_buffer_length = new_length;
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
+    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());"""
+if old_orig in c:
+    c = c.replace(old_orig, new_fixed)
+bad = """    if (transfer_buffer) {
+      free(transfer_buffer);
+    }
+    transfer_buffer_length = new_length;
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
+    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());"""
+if bad in c:
+    c = c.replace(bad, new_fixed)
+if '#include <memory>' not in c:
+    c = c.replace('#include <v8.h>', '#include <memory>\n#include <v8.h>', 1)
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/logger.cc'
+c = open(p).read().replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/node.cc'
+c = open(p).read()
+old_orig = """    if (transfer_buffer) {
+      free(transfer_buffer);
+    }
+    transfer_buffer_length = new_length;
+    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));"""
+new_fixed = """    transfer_buffer_length = new_length;
+    std::unique_ptr<v8::BackingStore> backing = v8::ArrayBuffer::NewBackingStore(
+        v8::Isolate::GetCurrent(),
+        transfer_buffer_length * sizeof(uint32_t));
+    transfer_buffer = static_cast<uint32_t *>(backing->Data());
+    auto js_transfer_buffer = v8::ArrayBuffer::New(v8::Isolate::GetCurrent(), std::move(backing));"""
+if old_orig in c:
+    c = c.replace(old_orig, new_fixed)
+bad = """    if (transfer_buffer) {
+      free(transfer_buffer);
+    }
+    transfer_buffer_length = new_length;
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
+    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());"""
+if bad in c:
+    c = c.replace(bad, new_fixed)
+if '#include <memory>' not in c:
+    c = c.replace('#include <v8.h>', '#include <memory>\n#include <v8.h>', 1)
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/logger.cc'
+c = open(p).read().replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/node.cc'
+c = open(p).read()
+old2 = '''    if (transfer_buffer) {
+      free(transfer_buffer);
+    }
+    transfer_buffer_length = new_length;
+    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));'''
+new2 = '''    transfer_buffer_length = new_length;
+    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
+    auto backing = v8::ArrayBuffer::NewBackingStore(
+        transfer_buffer,
+        transfer_buffer_length * sizeof(uint32_t),
+        [](void* data, size_t, void*) { free(data); },
+        nullptr);
+    auto js_transfer_buffer = v8::ArrayBuffer::New(Isolate::GetCurrent(), std::move(backing));'''
+if old2 in c:
+    c = c.replace(old2, new2)
+else:
+    c = c.replace(
+  '''    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));''',
+  '''    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
+    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());''')
+open(p, 'w').write(c)
+
+p = 'node_modules/tree-sitter/src/parser.cc'
+c = open(p).read().replace('->CreationContext()->Global()', '->GetCreationContext().ToLocalChecked()->Global()')
+open(p, 'w').write(c)
+PYEOF
+
+echo "==> pathwatcher: replace with context-aware NAPI version (@pulsar-edit/pathwatcher@9.1.2)"
+if [ -d node_modules/pathwatcher ] && ! grep -q "node-addon-api" node_modules/pathwatcher/binding.gyp 2>/dev/null; then
+  TMPPW=$(mktemp -d)
+  npm pack @pulsar-edit/pathwatcher@9.1.2 --pack-destination "$TMPPW" >/dev/null 2>&1
+  rm -rf node_modules/pathwatcher
+  mkdir -p node_modules/pathwatcher
+  tar -xzf "$TMPPW"/pulsar-edit-pathwatcher-9.1.2.tgz -C node_modules/pathwatcher --strip-components=1
+  rm -rf "$TMPPW"
+fi
+
+echo "==> Make native modules context-aware for Electron renderer"
+python3 - <<'PYEOF'
+import os, re
+
+for root, dirs, files in os.walk('node_modules'):
+    depth = root.replace('node_modules','').count(os.sep)
+    if depth > 6:
+        continue
+    for fn in files:
+        if not fn.endswith(('.cc','.cpp','.c')): continue
+        path = os.path.join(root, fn)
+        try:
+            c = open(path).read()
+        except:
+            continue
+        orig = c
+        c = re.sub(r'\n\s*#if NODE_MAJOR_VERSION >= 10\s*\n\s*#else\s*\n\s*NODE_MODULE_CONTEXT_AWARE\([^)]+\)\s*\n\s*#endif\s*', '', c)
+        c = re.sub(r'\n\s*NAN_MODULE_WORKER_ENABLED\([^)]+\)\s*', '', c)
+        # Upgrade any existing 3-arg _context_aware_init to 4-arg (Electron 29 / Node 20)
+        c = c.replace(
+            '''static void _context_aware_init(v8::Local<v8::Object> exports,
+                                v8::Local<v8::Value> module,
+                                v8::Local<v8::Context> context) {''',
+            '''static void _context_aware_init(v8::Local<v8::Object> exports,
+                                v8::Local<v8::Value> module,
+                                v8::Local<v8::Context> context,
+                                void* priv) {''')
+        c = c.replace(
+            '''static void InitContext(v8::Local<v8::Object> exports,
+                        v8::Local<v8::Value> module,
+                        v8::Local<v8::Context> context) {''',
+            '''static void InitContext(v8::Local<v8::Object> exports,
+                        v8::Local<v8::Value> module,
+                        v8::Local<v8::Context> context,
+                        void* priv) {''')
+        if '_context_aware_init' in c:
+            c = re.sub(r'\n\s*NODE_MODULE_CONTEXT_AWARE\((\w+),\s*(?!_context_aware_init)(\w+)\)\s*', '', c)
+        m = re.search(r'NAN_MODULE_INIT\((\w+)\)', c)
+        if m and '_context_aware_init' not in c:
+            initfn = m.group(1)
+            m2 = re.search(r'NODE_MODULE_CONTEXT_AWARE\((\w+),\s*(\w+)\)', c)
+            if m2 and m2.group(2) == initfn:
+                modname = m2.group(1)
+                c = re.sub(r'\n\s*NODE_MODULE_CONTEXT_AWARE\(' + re.escape(modname) + r',\s*' + re.escape(initfn) + r'\)\s*', '', c)
+                c = c.rstrip() + "\n\nstatic void _context_aware_init(v8::Local<v8::Object> exports,\n                                v8::Local<v8::Value> module,\n                                v8::Local<v8::Context> context,\n                                void* priv) {\n  " + initfn + "(exports);\n}\n\nNODE_MODULE_CONTEXT_AWARE(" + modname + ", _context_aware_init)\n"
+        if 'NAN_MODULE_INIT' not in c and 'NODE_MODULE_INIT(' not in c:
+            m = re.search(r'^NODE_MODULE\((\w+),\s*(\w+)\)\s*$', c, re.M)
+            if m:
+                modname, initfn = m.group(1), m.group(2)
+                ns = ''
+                mns = re.search(r'namespace\s+(\w+)\s*\{[\s\S]*?' + re.escape(initfn), c)
+                if mns:
+                    ns = mns.group(1) + '::'
+                c = c.replace(m.group(0), '')
+                c = c.rstrip() + "\n\nNODE_MODULE_INIT(/* exports, module, context */) {\n  " + ns + initfn + "(exports);\n}\n"
+        if c != orig:
+            open(path,'w').write(c)
+            print('patched', path)
+PYEOF
+
+echo "==> Fix NODE_MODULE_INIT module-arg type (V8 Local<Value> -> Local<Object>)"
+python3 - <<'PYEOF'
+import os, re
+for root,dirs,files in os.walk('node_modules'):
+    depth=root.replace('node_modules','').count(os.sep)
+    if depth>6: continue
+    for fn in files:
+        if not fn.endswith(('.cc','.cpp','.c')): continue
+        path=os.path.join(root,fn)
+        try: c=open(path).read()
+        except: continue
+        m=re.search(r'NODE_MODULE_INIT\(/[^)]*\)\s*\{\s*(\w+)\(exports,\s*module\);\s*\}', c)
+        if not m: continue
+        fn_name=m.group(1)
+        sig=re.search(r'(?:static\s+)?void\s+'+re.escape(fn_name)+r'\s*\(([^)]*)\)', c)
+        if not sig: continue
+        args=[a.strip() for a in sig.group(1).split(',') if a.strip()]
+        if len(args)==2 and ('Local<Object>' in args[1] or 'Local<v8::Object>' in args[1]):
+            new=c[:m.start()] + "NODE_MODULE_INIT(/* exports, module, context */) {\n  " + fn_name + "(exports, module.As<v8::Object>());\n}" + c[m.end():]
+            open(path,'w').write(new)
+            print('fixed', path)
+PYEOF
+
+echo "==> Rebuilding native modules for Electron 29"
+CFLAGS="-Wno-incompatible-pointer-types" CXXFLAGS="-Wno-incompatible-pointer-types" \
+  node node_modules/electron-rebuild/lib/src/cli.js
+
+echo "==> Done"
+

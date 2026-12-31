@@ -10,7 +10,7 @@ const CONFIG = require('../config');
 module.exports = packagedAppPath => {
   const archSuffix = process.arch === 'ia32' ? '' : '-' + process.arch;
   const updateUrlPrefix =
-    process.env.ATOM_UPDATE_URL_PREFIX || 'https://atom.io';
+    process.env.ATOM_UPDATE_URL_PREFIX || 'https://pulsar.packages.io';
   const options = {
     name: CONFIG.channelName,
     title: CONFIG.appName,

@@ -1,3 +1,4 @@
+// @ts-check
 const AtomWindow = require('./atom-window');
 const ApplicationMenu = require('./application-menu');
 const AtomProtocolHandler = require('./atom-protocol-handler');
@@ -140,6 +141,174 @@ ipcMain.handle('isDefaultProtocolClient', (_, { protocol, path, args }) => {
 ipcMain.handle('setAsDefaultProtocolClient', (_, { protocol, path, args }) => {
   return app.setAsDefaultProtocolClient(protocol, path, args);
 });
+
+// Synchronous IPC handlers (ipcMain.on + event.returnValue) matching
+// ipcRenderer.sendSync() in the renderer. These replace electron.remote.
+
+// Replaces remote.app
+ipcMain.on('get-electron-app', event => {
+  event.returnValue = app;
+});
+
+// Replaces remote.getCurrentWindow() usages with serializable IPC channels.
+ipcMain.on('get-load-settings', event => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  event.returnValue = win ? win.loadSettingsJSON : null;
+});
+
+ipcMain.on('get-startup-markers', event => {
+  event.returnValue = StartupTime.exportData();
+  StartupTime.deleteData();
+});
+
+ipcMain.on('window-show', event => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) win.show();
+  event.returnValue = undefined;
+});
+
+ipcMain.on('window-handle-setup-error', (event, errorText) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    win.setSize(800, 600);
+    win.center();
+    win.show();
+    win.openDevTools();
+  }
+  console.error(errorText);
+  event.returnValue = undefined;
+});
+
+ipcMain.on('window-open-dev-tools', event => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) win.openDevTools();
+  event.returnValue = undefined;
+});
+
+ipcMain.handle('window-show-save-dialog', (event, options) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const opts = typeof options === 'string' ? { defaultPath: options } : options || {};
+  return win ? win.showSaveDialog(opts) : dialog.showSaveDialog(opts);
+});
+
+// Replaces remote.getCurrentWindow().getSize()
+ipcMain.on('get-window-size', event => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  event.returnValue = window ? { width: window.getSize()[0], height: window.getSize()[1] } : null;
+});
+
+// Replaces remote.getCurrentWindow().getPosition()
+ipcMain.on('get-window-position', event => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  event.returnValue = window ? { x: window.getPosition()[0], y: window.getPosition()[1] } : null;
+});
+
+// Replaces remote.getCurrentWindow().isMaximized()
+ipcMain.on('get-window-maximized', event => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  event.returnValue = window ? window.isMaximized() : false;
+});
+
+// Replaces remote.getCurrentWindow().isFullScreen()
+ipcMain.on('get-window-fullscreen', event => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  event.returnValue = window ? window.isFullScreen() : false;
+});
+
+// Replaces remote.getCurrentWindow().setMenuBarVisibility()
+ipcMain.on('set-window-menubar-visibility', (event, visible) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (window) window.setMenuBarVisibility(visible);
+  event.returnValue = undefined;
+});
+
+// Replaces remote.screen.getPrimaryDisplay().workAreaSize
+ipcMain.on('get-primary-display-work-area-size', event => {
+  const display = screen.getPrimaryDisplay();
+  event.returnValue = display ? display.workAreaSize : null;
+});
+
+// Replaces remote.systemPreferences.getUserDefault()
+ipcMain.on('get-system-preference', (event, key, type) => {
+  const { systemPreferences } = require('electron');
+  event.returnValue = systemPreferences.getUserDefault(key, type);
+});
+
+// Replaces remote.app.emit('will-quit') in test/benchmark runners
+ipcMain.on('app-will-quit', () => {
+  app.emit('will-quit');
+});
+
+// Replaces remote.app.getJumpListSettings() / setJumpList()
+ipcMain.on('get-jump-list-removed-items', event => {
+  if (process.platform === 'win32') {
+    event.returnValue = app.getJumpListSettings().removedItems.map(i => i.description);
+  } else {
+    event.returnValue = [];
+  }
+});
+
+ipcMain.on('set-jump-list', (event, jumpList) => {
+  if (process.platform === 'win32') app.setJumpList(jumpList);
+});
+
+ipcMain.on('window-open-dev-tools-for-profile', event => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    win.webContents.once('devtools-opened', () => {
+      if (!win.isDestroyed()) win.webContents.send('devtools-opened-for-profile');
+    });
+    win.openDevTools();
+  }
+});
+
+ipcMain.on('window-exec-webcontents-action', (event, action) => {
+  const allowed = new Set(['copy', 'paste', 'undo', 'redo', 'cut', 'selectAll']);
+  if (!allowed.has(action)) return;
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win && win.webContents && typeof win.webContents[action] === 'function') {
+    win.webContents[action]();
+  }
+});
+
+ipcMain.on('window-is-webview-focused', event => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  event.returnValue = !!(win && win.webContents && win.webContents.isFocused && win.webContents.isFocused());
+});
+
+// Async dialog handler (called via ipcRenderer.send in application-delegate.js)
+ipcMain.handle('dialog-show-message-box', (event, options) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!options || !options.message) return { response: 0, checkboxChecked: false };
+  const dialogOptions = {
+    type: options.type || 'none',
+    message: options.message,
+    detail: options.detail,
+    buttons: options.buttons,
+    defaultId: options.defaultId,
+    cancelId: options.cancelId,
+    normalizeAccessKeys: options.normalizeAccessKeys
+  };
+  return window
+    ? dialog.showMessageBox(window, dialogOptions)
+    : dialog.showMessageBox(dialogOptions);
+});
+
+ipcMain.handle('dialog-show-open-dialog', (event, options) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  return window
+    ? dialog.showOpenDialog(window, options || {})
+    : dialog.showOpenDialog(options || {});
+});
+
+ipcMain.on('remote-app-get-path', (event, name) => {
+  try { event.returnValue = app.getPath(name); } catch (e) { event.returnValue = null; }
+});
+
+ipcMain.on('remote-app-get-version', event => {
+  event.returnValue = app.getVersion();
+});
+
 // The application's singleton class.
 //
 // It's the entry point into the Atom application and maintains the global state
@@ -583,17 +752,8 @@ module.exports = class AtomApplication extends EventEmitter {
       if (atomWindow) atomWindow.browserWindow.inspectElement(x, y);
     });
 
-    this.on('application:open-documentation', () =>
-      shell.openExternal('http://flight-manual.atom.io')
-    );
     this.on('application:open-discussions', () =>
       shell.openExternal('https://github.com/atom/atom/discussions')
-    );
-    this.on('application:open-faq', () =>
-      shell.openExternal('https://atom.io/faq')
-    );
-    this.on('application:open-terms-of-use', () =>
-      shell.openExternal('https://atom.io/terms')
     );
     this.on('application:report-issue', () =>
       shell.openExternal(
@@ -1187,6 +1347,10 @@ module.exports = class AtomApplication extends EventEmitter {
   }
 
   // Public: Returns the currently focused {AtomWindow} or undefined if none.
+  /**
+   * Returns the currently focused window.
+   * @returns {AtomWindow|undefined} The focused window or undefined.
+   */
   focusedWindow() {
     return this.getAllWindows().find(window => window.isFocused());
   }

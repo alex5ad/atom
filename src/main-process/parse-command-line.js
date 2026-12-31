@@ -211,7 +211,7 @@ module.exports = function parseCommandLine(processArgs) {
 
   if (args['path-environment']) {
     // On Yosemite the $PATH is not inherited by the "open" command, so we have to
-    // explicitly pass it by command line, see http://git.io/YC8_Ew.
+    // explicitly pass it by command line.
     process.env.PATH = args['path-environment'];
   }
 

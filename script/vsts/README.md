@@ -11,7 +11,7 @@ the build completes successfully.
 ## Nightly Release Build
 
 Our scheduled nightly release uses a mutli-phase job to automatically generate Atom
-Nightly installation packages and then publish them to GitHub and atom.io.
+Nightly installation packages and then publish them to GitHub and 
 
 The [Atom Nightly build definition](https://github.visualstudio.com/Atom/_build/index?context=mine&path=%5C&definitionId=1&_a=completed)
 is configured with the [`nightly-release.yml`](nightly-release.yml) file.  More

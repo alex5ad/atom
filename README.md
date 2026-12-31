@@ -10,7 +10,7 @@ Atom is a hackable text editor for the 21st century, built on [Electron](https:/
 
 ![Atom Screenshot](https://user-images.githubusercontent.com/378023/49132478-f4b77680-f31f-11e8-9e10-e8454d8d9b7e.png)
 
-Visit [atom.io](https://atom.io) to learn more or visit the [Atom forum](https://github.com/atom/atom/discussions).
+Visit [the Atom GitHub repository](https://github.com/atom/atom) or the [Pulsar repository](https://github.com/pulsar-edit/pulsar).
 
 Follow [@AtomEditor](https://twitter.com/atomeditor) on Twitter for important
 announcements.
@@ -20,9 +20,7 @@ By participating, you are expected to uphold this code. Please report unacceptab
 
 ## Documentation
 
-If you want to read about using Atom or developing packages in Atom, the [Atom Flight Manual](https://flight-manual.atom.io) is free and available online. You can find the source to the manual in [atom/flight-manual.atom.io](https://github.com/atom/flight-manual.atom.io).
-
-The [API reference](https://atom.io/docs/api) for developing packages is also documented on Atom.io.
+Atom's documentation has been archived. See the [Atom GitHub repository](https://github.com/atom/atom) and [Pulsar](https://pulsar-edit.github.io) for current resources.
 
 ## Installing
 
@@ -50,7 +48,7 @@ Using [Chocolatey](https://chocolatey.org)? Run `cinst Atom` to install the late
 
 Atom is only available for 64-bit Linux systems.
 
-Configure your distribution's package manager to install and update Atom by following the [Linux installation instructions](https://flight-manual.atom.io/getting-started/sections/installing-atom/#platform-linux) in the Flight Manual.  You will also find instructions on how to install Atom's official Linux packages without using a package repository, though you will not get automatic updates after installing Atom this way.
+Configure your distribution's package manager to install and update Atom by following the [Linux installation instructions](https://github.com/atom/atom/blob/master/docs/build-instructions/linux.md) in the repository.
 
 #### Archive extraction
 
@@ -72,9 +70,9 @@ repeat these steps to upgrade to future releases.
 
 ## Building
 
-* [Linux](https://flight-manual.atom.io/hacking-atom/sections/hacking-on-atom-core/#platform-linux)
-* [macOS](https://flight-manual.atom.io/hacking-atom/sections/hacking-on-atom-core/#platform-mac)
-* [Windows](https://flight-manual.atom.io/hacking-atom/sections/hacking-on-atom-core/#platform-windows)
+* [Linux](https://github.com/atom/atom/blob/master/docs/build-instructions/linux.md)
+* [macOS](https://github.com/atom/atom)
+* [Windows](https://github.com/atom/atom)
 
 ## Discussion
 

@@ -770,11 +770,10 @@ class AtomEnvironment {
   //   * `width`  The window's width {Number}.
   //   * `height` The window's height {Number}.
   getWindowDimensions() {
-    const browserWindow = this.getCurrentWindow();
-    const [x, y] = browserWindow.getPosition();
-    const [width, height] = browserWindow.getSize();
-    const maximized = browserWindow.isMaximized();
-    return { x, y, width, height, maximized };
+    const pos = this.applicationDelegate.getWindowPosition() || { x: 0, y: 0 };
+    const size = this.applicationDelegate.getWindowSize() || { width: 0, height: 0 };
+    const maximized = this.applicationDelegate.isWindowMaximized();
+    return { x: pos.x, y: pos.y, width: size.width, height: size.height, maximized };
   }
 
   // Set the dimensions of the window.

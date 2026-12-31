@@ -4,6 +4,82 @@
   const startWindowTime = Date.now();
 
   const electron = require('electron');
+
+  // Compatibility shim for Electron < 10 remote API (removed in Electron 14+).
+  // Many bundled/community packages still use `require('electron').remote`.
+  if (!electron.remote) {
+    try {
+      electron.remote = require('@electron/remote');
+    } catch (e) {
+      // fall back to minimal shim below
+    }
+  }
+  if (!electron.remote) {
+    const _ipc = electron.ipcRenderer;
+    const _app = {
+      getPath(name) { return _ipc.sendSync('remote-app-get-path', name); },
+      getName() { return 'Atom'; },
+      getVersion() { return _ipc.sendSync('remote-app-get-version'); },
+      getAppPath() { return process.resourcesPath ? require('path').join(process.resourcesPath, 'app') : ''; },
+      isPackaged: false,
+      quit() { return _ipc.send('window-command', 'application:quit'); },
+      exit(n) { return _ipc.send('window-command', 'application:quit'); },
+      on() { return _app; },
+      once() { return _app; },
+      removeListener() { return _app; },
+    };
+    const _dialog = {
+      showOpenDialog(winOrOpts, opts) {
+        const options = (opts && typeof opts === 'object') ? opts : winOrOpts;
+        return _ipc.invoke('dialog-show-open-dialog', options || {});
+      },
+      showSaveDialog(winOrOpts, opts) {
+        const options = (opts && typeof opts === 'object') ? opts : winOrOpts;
+        return _ipc.invoke('window-show-save-dialog', options || {});
+      },
+      showMessageBox(winOrOpts, opts) {
+        const options = (opts && typeof opts === 'object') ? opts : winOrOpts;
+        return _ipc.invoke('dialog-show-message-box', options || {});
+      },
+      showErrorBox(title, content) { console.error(title, content); },
+    };
+    electron.remote = {
+      app: _app,
+      dialog: _dialog,
+      getCurrentWindow() {
+        if (global.atom && atom.applicationDelegate && atom.applicationDelegate.getCurrentWindow()) {
+          return atom.applicationDelegate.getCurrentWindow();
+        }
+        return { isFocused: () => true, isVisible: () => true, isDestroyed: () => false, on: () => {}, removeListener: () => {}, addListener: () => {}, webContents: { on(){}, removeListener(){}, send(){} }, getSize:()=>[1024,768], getPosition:()=>[0,0] };
+      },
+      getCurrentWebContents() {
+        const wc = {
+          id: 1,
+          on() { return wc; },
+          once() { return wc; },
+          removeListener() { return wc; },
+          send() {},
+          sendTo() {},
+          isDestroyed() { return false; },
+          getURL() { return location.href; },
+          session: { on(){}, removeListener(){}, resolveProxy(url, cb){ if(cb) cb('DIRECT'); return Promise.resolve('DIRECT'); } }
+        };
+        return wc;
+      },
+      getGlobal(name) { return global[name]; },
+      process: process,
+      shell: electron.shell,
+      clipboard: electron.clipboard,
+      nativeImage: electron.nativeImage,
+      screen: electron.screen,
+      require: require,
+      BrowserWindow: { getFocusedWindow() { return electron.remote.getCurrentWindow(); } },
+      systemPreferences: { getUserDefault() { return null; } },
+      Menu: { buildFromTemplate() { return { popup() {} }; } },
+      MenuItem: function() {},
+    };
+  }
+
   const path = require('path');
   const Module = require('module');
   const getWindowLoadSettings = require('../src/get-window-load-settings');
@@ -13,7 +89,7 @@
   let blobStore = null;
   let useSnapshot = false;
 
-  const startupMarkers = electron.remote.getCurrentWindow().startupMarkers;
+  const startupMarkers = electron.ipcRenderer.sendSync("get-startup-markers");
 
   if (startupMarkers) {
     StartupTime.importData(startupMarkers);
@@ -121,12 +197,7 @@
   }
 
   function handleSetupError(error) {
-    const currentWindow = electron.remote.getCurrentWindow();
-    currentWindow.setSize(800, 600);
-    currentWindow.center();
-    currentWindow.show();
-    currentWindow.openDevTools();
-    console.error(error.stack || error);
+    electron.ipcRenderer.sendSync("window-handle-setup-error", error.stack || error);
   }
 
   function setupWindow() {
@@ -210,15 +281,10 @@
       });
     }
 
-    const webContents = electron.remote.getCurrentWindow().webContents;
-    if (webContents.devToolsWebContents) {
-      profile();
-    } else {
-      webContents.once('devtools-opened', () => {
-        setTimeout(profile, 1000);
-      });
-      webContents.openDevTools();
-    }
+    electron.ipcRenderer.once('devtools-opened-for-profile', () => {
+      setTimeout(profile, 1000);
+    });
+    electron.ipcRenderer.send('window-open-dev-tools-for-profile');
   }
 
   function setupAtomHome() {

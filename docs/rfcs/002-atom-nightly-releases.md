@@ -18,7 +18,7 @@ Today, a bleeding-edge user must manually pull Atom's `master` branch and compil
 
 ## Explanation
 
-A user who wants to use the latest improvements to Atom each day can go to atom.io, download the Atom Nightly release, and install it on their machine.  This release can be installed alongside Atom Stable and Atom Beta.
+A user who wants to use the latest improvements to Atom each day can go to  download the Atom Nightly release, and install it on their machine.  This release can be installed alongside Atom Stable and Atom Beta.
 
 Each night when there are new commits to Atom's `master` branch, a scheduled CI build creates a new Atom Nightly release with packages for Windows, macOS, and Linux.  These packages are automatically uploaded to a new GitHub release on the `atom/atom-nightly-releases` repository using a monotonically-increasing nightly version based off of the version in `master` (e.g. `v1.29.0-nightly1`).
 

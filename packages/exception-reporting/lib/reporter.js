@@ -31,7 +31,7 @@ export default class Reporter {
       notifier: {
         name: 'Atom',
         version: LIB_VERSION,
-        url: 'https://www.atom.io'
+        url: 'https://github.com/atom/atom',
       },
       events: [
         {

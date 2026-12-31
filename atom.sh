@@ -177,6 +177,12 @@ elif [ $OS == 'Linux' ]; then
 
   [ -x "$ATOM_PATH" ] || ATOM_PATH="$TMPDIR/atom-build/Atom/atom"
 
+  # If running from a source checkout, use the local Electron dev launcher.
+  REPO_DIR=$(dirname "$SCRIPT")
+  if [ ! -x "$ATOM_PATH" ] && [ -x "$REPO_DIR/script/run-dev.sh" ] && [ -x "$REPO_DIR/node_modules/electron/dist/electron" ]; then
+    exec "$REPO_DIR/script/run-dev.sh" "$@"
+  fi
+
   if [ $EXPECT_OUTPUT ]; then
     "$ATOM_PATH" --executed-from="$(pwd)" --pid=$$ "$@"
     ATOM_EXIT=$?

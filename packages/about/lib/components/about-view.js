@@ -43,18 +43,6 @@ module.exports = class AboutView extends EtchComponent {
     );
   }
 
-  handleTermsOfUseClick(e) {
-    e.preventDefault();
-    shell.openExternal('https://atom.io/terms');
-  }
-
-  handleHowToUpdateClick(e) {
-    e.preventDefault();
-    shell.openExternal(
-      'https://flight-manual.atom.io/getting-started/sections/installing-atom/'
-    );
-  }
-
   handleShowMoreClick(e) {
     e.preventDefault();
     var showMoreDiv = document.querySelector('.show-more');
@@ -79,7 +67,7 @@ module.exports = class AboutView extends EtchComponent {
         $.header(
           { className: 'about-header' },
           $.a(
-            { className: 'about-atom-io', href: 'https://atom.io' },
+            { className: 'about-header-link' },
             $(AtomLogo)
           ),
           $.div(

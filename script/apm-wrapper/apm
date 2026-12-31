@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# apm wrapper that redirects to Pulsar's package registry.
+# Used by Atom source/dev builds so package install/search works after Atom sunset.
+
+set -e
+
+export ATOM_API_URL="${ATOM_API_URL:-https://api.pulsar-edit.dev}"
+export ATOM_PACKAGES_URL="${ATOM_PACKAGES_URL:-https://web.pulsar-edit.dev/packages}"
+export ATOM_RESOURCE_PATH="${ATOM_RESOURCE_PATH:-}"
+
+# Find a real apm/ppm (not this wrapper)
+SELF="$(readlink -f "$0")"
+REAL_APM=""
+for candidate in ppm pulsar-edit.ppm apm; do
+  p="$(command -v "$candidate" 2>/dev/null || true)"
+  if [ -n "$p" ]; then
+    rp="$(readlink -f "$p" 2>/dev/null || echo "$p")"
+    if [ "$rp" != "$SELF" ]; then
+      REAL_APM="$p"
+      break
+    fi
+  fi
+done
+
+if [ -z "$REAL_APM" ]; then
+  echo "apm wrapper: no package manager found (install Pulsar's ppm or apm)" >&2
+  exit 127
+fi
+
+exec "$REAL_APM" "$@"

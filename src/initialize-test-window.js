@@ -10,12 +10,11 @@ function cloneObject(object) {
 }
 
 module.exports = async function({ blobStore }) {
-  const { remote } = require('electron');
   const getWindowLoadSettings = require('./get-window-load-settings');
 
   const exitWithStatusCode = function(status) {
-    remote.app.emit('will-quit');
-    remote.process.exit(status);
+    ipcRenderer.send('app-will-quit');
+    process.exit(status);
   };
 
   try {
@@ -42,11 +41,13 @@ module.exports = async function({ blobStore }) {
 
     if (headless) {
       // Install console functions that output to stdout and stderr.
+      // process.stdout/stderr are already available in Node.js renderer
+      // with nodeIntegration: true (or via contextBridge with nodeIntegration: false).
       const util = require('util');
 
       Object.defineProperties(process, {
-        stdout: { value: remote.process.stdout },
-        stderr: { value: remote.process.stderr }
+        stdout: { value: process.stdout },
+        stderr: { value: process.stderr }
       });
 
       console.log = (...args) =>
@@ -56,7 +57,7 @@ module.exports = async function({ blobStore }) {
     } else {
       // Show window synchronously so a focusout doesn't fire on input elements
       // that are focused in the very first spec run.
-      remote.getCurrentWindow().show();
+      ipcRenderer.sendSync('window-show');
     }
 
     const handleKeydown = function(event) {

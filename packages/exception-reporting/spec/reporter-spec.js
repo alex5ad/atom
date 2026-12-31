@@ -77,7 +77,7 @@ describe('Reporter', () => {
         notifier: {
           name: 'Atom',
           version: Reporter.LIB_VERSION,
-          url: 'https://www.atom.io'
+          url: 'https://github.com/atom/atom',
         },
         events: [
           {
@@ -138,7 +138,7 @@ describe('Reporter', () => {
         notifier: {
           name: 'Atom',
           version: Reporter.LIB_VERSION,
-          url: 'https://www.atom.io'
+          url: 'https://github.com/atom/atom',
         },
         events: [
           {
@@ -344,7 +344,7 @@ describe('Reporter', () => {
         notifier: {
           name: 'Atom',
           version: Reporter.LIB_VERSION,
-          url: 'https://www.atom.io'
+          url: 'https://github.com/atom/atom',
         },
         events: [
           {

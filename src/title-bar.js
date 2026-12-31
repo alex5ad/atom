@@ -46,8 +46,12 @@ module.exports = class TitleBar {
   }
 
   updateWindowSheetOffset() {
-    this.applicationDelegate
-      .getCurrentWindow()
-      .setSheetOffset(this.element.offsetHeight);
+    // macOS-only; no-op when getCurrentWindow() is unavailable
+    if (this.applicationDelegate.getCurrentWindow) {
+      const win = this.applicationDelegate.getCurrentWindow();
+      if (win && typeof win.setSheetOffset === 'function') {
+        win.setSheetOffset(this.element.offsetHeight);
+      }
+    }
   }
 };

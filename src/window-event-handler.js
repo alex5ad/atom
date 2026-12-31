@@ -113,7 +113,7 @@ module.exports = class WindowEventHandler {
           '.native-key-bindings',
           command,
           event =>
-            this.applicationDelegate.getCurrentWindow().webContents[action](),
+            this.applicationDelegate.execWebContentsAction(action),
           false
         )
       );
@@ -260,7 +260,7 @@ module.exports = class WindowEventHandler {
     if (
       !this.reloadRequested &&
       !this.atomEnvironment.inSpecMode() &&
-      this.atomEnvironment.getCurrentWindow().isWebViewFocused()
+      this.applicationDelegate.isWebViewFocused()
     ) {
       this.atomEnvironment.hide();
     }

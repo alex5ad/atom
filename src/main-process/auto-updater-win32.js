@@ -83,7 +83,7 @@ class AutoUpdater extends EventEmitter {
           update.releaseNotes,
           update.version,
           new Date(),
-          'https://atom.io',
+          'https://pulsar.packages.io',
           () => this.quitAndInstall()
         );
       });
