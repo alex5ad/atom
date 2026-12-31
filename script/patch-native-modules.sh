@@ -286,7 +286,10 @@ for root, dirs, files in os.walk('node_modules'):
                 if mns:
                     ns = mns.group(1) + '::'
                 c = c.replace(m3.group(0), '')
-                c = c.rstrip() + "\n\nstatic void _context_aware_init(v8::Local<v8::Object> exports,\n                                v8::Local<v8::Value> module,\n                                v8::Local<v8::Context> context,\n                                void* priv) {\n  " + ns + initfn + "(exports);\n}\n\nNODE_MODULE_CONTEXT_AWARE(" + modname + ", _context_aware_init)\n"
+                sigm = re.search(r'(?:static\s+)?void\s+' + re.escape(initfn) + r'\s*\(([^)]*)\)', c)
+                argc = len([a.strip() for a in sigm.group(1).split(',') if a.strip()]) if sigm else 1
+                call = ns + initfn + "(exports, module.As<v8::Object>())" if argc >= 2 else ns + initfn + "(exports)"
+                c = c.rstrip() + "\n\nstatic void _context_aware_init(v8::Local<v8::Object> exports,\n                                v8::Local<v8::Value> module,\n                                v8::Local<v8::Context> context,\n                                void* priv) {\n  " + call + ";\n}\n\nNODE_MODULE_CONTEXT_AWARE(" + modname + ", _context_aware_init)\n"
         if 'NAN_MODULE_INIT' not in c and 'NODE_MODULE_INIT(' not in c:
             m = re.search(r'^NODE_MODULE\((\w+),\s*(\w+)\)\s*$', c, re.M)
             if m:
@@ -295,8 +298,11 @@ for root, dirs, files in os.walk('node_modules'):
                 mns = re.search(r'namespace\s+(\w+)\s*\{[\s\S]*?' + re.escape(initfn), c)
                 if mns:
                     ns = mns.group(1) + '::'
+                sigm = re.search(r'(?:static\s+)?void\s+' + re.escape(initfn) + r'\s*\(([^)]*)\)', c)
+                argc = len([a.strip() for a in sigm.group(1).split(',') if a.strip()]) if sigm else 1
+                call = ns + initfn + "(exports, module.As<v8::Object>())" if argc >= 2 else ns + initfn + "(exports)"
                 c = c.replace(m.group(0), '')
-                c = c.rstrip() + "\n\nNODE_MODULE_INIT(/* exports, module, context */) {\n  " + ns + initfn + "(exports);\n}\n"
+                c = c.rstrip() + "\n\nNODE_MODULE_INIT(/* exports, module, context */) {\n  " + call + ";\n}\n"
         if c != orig:
             open(path,'w').write(c)
             print('patched', path)
