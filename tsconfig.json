@@ -12,6 +12,7 @@
   },
   "files": [
     "src/crash-reporter-start.js",
+    "src/wasm-text-scan.js",
     "src/ipc-helpers.js",
     "src/application-delegate.js",
     "src/get-window-load-settings.js",
