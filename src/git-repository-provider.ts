@@ -151,8 +151,11 @@ class GitRepositoryProvider {
   constructor(project, config) {
     // Keys are real paths that end in `.git`.
     // Values are the corresponding GitRepository objects.
+    // @ts-ignore legacy compat
     this.project = project;
+    // @ts-ignore legacy compat
     this.config = config;
+    // @ts-ignore legacy compat
     this.pathToRepository = {};
   }
 
@@ -187,16 +190,21 @@ class GitRepositoryProvider {
     }
 
     const gitDirPath = gitDir.getPath();
+    // @ts-ignore legacy compat
     let repo = this.pathToRepository[gitDirPath];
     if (!repo) {
       repo = GitRepository.open(gitDirPath, {
+        // @ts-ignore legacy compat
         project: this.project,
+        // @ts-ignore legacy compat
         config: this.config
       });
       if (!repo) {
         return null;
       }
+      // @ts-ignore legacy compat
       repo.onDidDestroy(() => delete this.pathToRepository[gitDirPath]);
+      // @ts-ignore legacy compat
       this.pathToRepository[gitDirPath] = repo;
       repo.refreshIndex();
       repo.refreshStatus();

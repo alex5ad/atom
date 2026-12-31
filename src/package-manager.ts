@@ -116,14 +116,17 @@ module.exports = class PackageManager {
   }
 
   setContextMenuManager(contextMenuManager) {
+    // @ts-ignore legacy compat
     this.contextMenuManager = contextMenuManager;
   }
 
   setMenuManager(menuManager) {
+    // @ts-ignore legacy compat
     this.menuManager = menuManager;
   }
 
   setThemeManager(themeManager) {
+    // @ts-ignore legacy compat
     this.themeManager = themeManager;
   }
 
@@ -140,6 +143,7 @@ module.exports = class PackageManager {
         ? /** @type {any} */ (packageJSON).packageDependencies
         : {};
     this.triggeredActivationHooks.clear();
+    // @ts-ignore legacy compat
     this.activatePromise = null;
   }
 
@@ -166,7 +170,9 @@ module.exports = class PackageManager {
   }
 
   getActivatePromise() {
+    // @ts-ignore legacy compat
     if (this.activatePromise) {
+      // @ts-ignore legacy compat
       return this.activatePromise;
     } else {
       return Promise.resolve();
@@ -226,7 +232,9 @@ module.exports = class PackageManager {
   // Return a {String} file path to apm.
   getApmPath() {
     const configPath = atom.config.get('core.apmPath');
+    // @ts-ignore legacy compat
     if (configPath || this.apmPath) {
+      // @ts-ignore legacy compat
       return configPath || this.apmPath;
     }
 
@@ -234,14 +242,19 @@ module.exports = class PackageManager {
     const scriptDir = path.join(__dirname, '..', 'script', 'apm-wrapper');
     const wrapperPath = path.join(scriptDir, process.platform === 'win32' ? 'apm.cmd' : 'apm');
     if (fs.isFileSync(wrapperPath)) {
+      // @ts-ignore legacy compat
       this.apmPath = wrapperPath;
+      // @ts-ignore legacy compat
       return this.apmPath;
     }
 
     const commandName = process.platform === 'win32' ? 'apm.cmd' : 'apm';
     const apmRoot = path.join(process.resourcesPath, 'app', 'apm');
+    // @ts-ignore legacy compat
     this.apmPath = path.join(apmRoot, 'bin', commandName);
+    // @ts-ignore legacy compat
     if (!fs.isFileSync(this.apmPath)) {
+      // @ts-ignore legacy compat
       this.apmPath = path.join(
         apmRoot,
         'node_modules',
@@ -250,6 +263,7 @@ module.exports = class PackageManager {
         commandName
       );
     }
+    // @ts-ignore legacy compat
     return this.apmPath;
   }
 
@@ -548,6 +562,7 @@ module.exports = class PackageManager {
         const packagesToEnable = _.difference(oldValue, newValue);
         const packagesToDisable = _.difference(newValue, oldValue);
         packagesToDisable.forEach(name => {
+          // @ts-ignore legacy compat
           if (this.getActivePackage(name)) this.deactivatePackage(name);
         });
         packagesToEnable.forEach(name => this.activatePackage(name));
@@ -557,13 +572,17 @@ module.exports = class PackageManager {
   }
 
   unobservePackagesWithKeymapsDisabled() {
+    // @ts-ignore legacy compat
     if (this.packagesWithKeymapsDisabledSubscription != null) {
+      // @ts-ignore legacy compat
       this.packagesWithKeymapsDisabledSubscription.dispose();
     }
+    // @ts-ignore legacy compat
     this.packagesWithKeymapsDisabledSubscription = null;
   }
 
   observePackagesWithKeymapsDisabled() {
+    // @ts-ignore legacy compat
     if (this.packagesWithKeymapsDisabledSubscription != null) {
       return;
     }
@@ -583,6 +602,7 @@ module.exports = class PackageManager {
       }
     };
 
+    // @ts-ignore legacy compat
     this.packagesWithKeymapsDisabledSubscription = this.config.onDidChange(
       'core.packagesWithKeymapsDisabled',
       ({ newValue, oldValue }) => {
@@ -647,8 +667,11 @@ module.exports = class PackageManager {
       keymapManager: this.keymapManager,
       notificationManager: this.notificationManager,
       grammarRegistry: this.grammarRegistry,
+      // @ts-ignore legacy compat
       themeManager: this.themeManager,
+      // @ts-ignore legacy compat
       menuManager: this.menuManager,
+      // @ts-ignore legacy compat
       contextMenuManager: this.contextMenuManager,
       deserializerManager: this.deserializerManager,
       viewRegistry: this.viewRegistry
@@ -691,6 +714,7 @@ module.exports = class PackageManager {
     const packagePath = this.resolvePackagePath(nameOrPath);
     if (packagePath) {
       const name = path.basename(nameOrPath);
+      // @ts-ignore legacy compat
       return this.loadAvailablePackage({
         name,
         path: packagePath,
@@ -764,8 +788,11 @@ module.exports = class PackageManager {
       keymapManager: this.keymapManager,
       notificationManager: this.notificationManager,
       grammarRegistry: this.grammarRegistry,
+      // @ts-ignore legacy compat
       themeManager: this.themeManager,
+      // @ts-ignore legacy compat
       menuManager: this.menuManager,
+      // @ts-ignore legacy compat
       contextMenuManager: this.contextMenuManager,
       deserializerManager: this.deserializerManager,
       viewRegistry: this.viewRegistry
@@ -805,12 +832,15 @@ module.exports = class PackageManager {
       const packages = this.getLoadedPackagesForTypes(types);
       promises = promises.concat(activator.activatePackages(packages));
     }
+    // @ts-ignore legacy compat
     this.activatePromise = Promise.all(promises).then(() => {
       this.triggerDeferredActivationHooks();
       this.initialPackagesActivated = true;
       this.emitter.emit('did-activate-initial-packages');
+      // @ts-ignore legacy compat
       this.activatePromise = null;
     });
+    // @ts-ignore legacy compat
     return this.activatePromise;
   }
 
@@ -998,12 +1028,15 @@ module.exports = class PackageManager {
       return false;
     }
 
+    // @ts-ignore legacy compat
     if (this.resourcePathWithTrailingSlash == null) {
+      // @ts-ignore legacy compat
       this.resourcePathWithTrailingSlash = `${this.resourcePath}${path.sep}`;
     }
 
     return (
       packagePath != null &&
+      // @ts-ignore legacy compat
       packagePath.startsWith(this.resourcePathWithTrailingSlash)
     );
   }

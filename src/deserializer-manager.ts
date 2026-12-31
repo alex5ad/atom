@@ -22,7 +22,9 @@ const { Disposable } = require('event-kit');
 // ```
 module.exports = class DeserializerManager {
   constructor(atomEnvironment) {
+    // @ts-ignore legacy compat
     this.atomEnvironment = atomEnvironment;
+    // @ts-ignore legacy compat
     this.deserializers = {};
   }
 
@@ -38,18 +40,21 @@ module.exports = class DeserializerManager {
   add(...deserializers) {
     for (let i = 0; i < deserializers.length; i++) {
       let deserializer = deserializers[i];
+      // @ts-ignore legacy compat
       this.deserializers[deserializer.name] = deserializer;
     }
 
     return new Disposable(() => {
       for (let j = 0; j < deserializers.length; j++) {
         let deserializer = deserializers[j];
+        // @ts-ignore legacy compat
         delete this.deserializers[deserializer.name];
       }
     });
   }
 
   getDeserializerCount() {
+    // @ts-ignore legacy compat
     return Object.keys(this.deserializers).length;
   }
 
@@ -73,6 +78,7 @@ module.exports = class DeserializerManager {
       ) {
         return;
       }
+      // @ts-ignore legacy compat
       return deserializer.deserialize(state, this.atomEnvironment);
     } else {
       return console.warn('No deserializer found for', state);
@@ -91,10 +97,12 @@ module.exports = class DeserializerManager {
       (typeof state.get === 'function' && state.get('deserializer')) ||
       state.deserializer;
 
+    // @ts-ignore legacy compat
     return this.deserializers[stateDeserializer];
   }
 
   clear() {
+    // @ts-ignore legacy compat
     this.deserializers = {};
   }
 };

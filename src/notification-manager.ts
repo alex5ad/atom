@@ -9,7 +9,9 @@ const Notification = require('../src/notification');
 // global.
 module.exports = class NotificationManager {
   constructor() {
+    // @ts-ignore legacy compat
     this.notifications = [];
+    // @ts-ignore legacy compat
     this.emitter = new Emitter();
   }
 
@@ -24,6 +26,7 @@ module.exports = class NotificationManager {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidAddNotification(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-add-notification', callback);
   }
 
@@ -33,6 +36,7 @@ module.exports = class NotificationManager {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidClearNotifications(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-clear-notifications', callback);
   }
 
@@ -191,7 +195,9 @@ module.exports = class NotificationManager {
   }
 
   addNotification(notification) {
+    // @ts-ignore legacy compat
     this.notifications.push(notification);
+    // @ts-ignore legacy compat
     this.emitter.emit('did-add-notification', notification);
     return notification;
   }
@@ -204,6 +210,7 @@ module.exports = class NotificationManager {
   //
   // Returns an {Array} of {Notification}s.
   getNotifications() {
+    // @ts-ignore legacy compat
     return this.notifications.slice();
   }
 
@@ -213,7 +220,9 @@ module.exports = class NotificationManager {
 
   // Public: Clear all the notifications.
   clear() {
+    // @ts-ignore legacy compat
     this.notifications = [];
+    // @ts-ignore legacy compat
     this.emitter.emit('did-clear-notifications');
   }
 };

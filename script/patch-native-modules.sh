@@ -74,6 +74,22 @@ else:
     print('watcher already patched')
 PYEOF
 
+echo "==> git-utils/libgit2 zlib: fix fdopen macro conflict on modern macOS"
+$PYTHON - <<'PYEOF'
+import os
+for root,dirs,files in os.walk('node_modules'):
+    for fn in files:
+        if fn != 'zutil.h': continue
+        path=os.path.join(root,fn)
+        if 'zlib' not in path: continue
+        try: c=open(path).read()
+        except: continue
+        if '#        define fdopen(fd,mode) NULL /* No fdopen() */' in c:
+            c=c.replace("#        define fdopen(fd,mode) NULL /* No fdopen() */", "/* fdopen provided by modern SDK */")
+            open(path,'w').write(c)
+            print('patched', path)
+PYEOF
+
 echo "==> superstring: <cstdint> + V8 BackingStore (all copies)"
 $PYTHON - <<'PYEOF'
 import os

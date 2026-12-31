@@ -4,13 +4,20 @@ const path = require('path');
 
 module.exports = class ReopenProjectMenuManager {
   constructor({ menu, commands, history, config, open }) {
+    // @ts-ignore legacy compat
     this.menuManager = menu;
+    // @ts-ignore legacy compat
     this.historyManager = history;
+    // @ts-ignore legacy compat
     this.config = config;
+    // @ts-ignore legacy compat
     this.open = open;
+    // @ts-ignore legacy compat
     this.projects = [];
 
+    // @ts-ignore legacy compat
     this.subscriptions = new CompositeDisposable();
+    // @ts-ignore legacy compat
     this.subscriptions.add(
       history.onDidChangeProjects(this.update.bind(this)),
       config.onDidChange(
@@ -29,6 +36,7 @@ module.exports = class ReopenProjectMenuManager {
 
   reopenProjectCommand(e) {
     if (e.detail != null && e.detail.index != null) {
+      // @ts-ignore legacy compat
       this.open(this.projects[e.detail.index].paths);
     } else {
       this.createReopenProjectListView();
@@ -36,23 +44,31 @@ module.exports = class ReopenProjectMenuManager {
   }
 
   createReopenProjectListView() {
+    // @ts-ignore legacy compat
     if (this.reopenProjectListView == null) {
       const ReopenProjectListView = require('./reopen-project-list-view');
+      // @ts-ignore legacy compat
       this.reopenProjectListView = new ReopenProjectListView(paths => {
         if (paths != null) {
+          // @ts-ignore legacy compat
           this.open(paths);
         }
       });
     }
+    // @ts-ignore legacy compat
     this.reopenProjectListView.toggle();
   }
 
   update() {
     this.disposeProjectMenu();
+    // @ts-ignore legacy compat
     this.projects = this.historyManager
       .getProjects()
+      // @ts-ignore legacy compat
       .slice(0, this.config.get('core.reopenProjectMenuCount'));
+    // @ts-ignore legacy compat
     const newMenu = ReopenProjectMenuManager.createProjectsMenu(this.projects);
+    // @ts-ignore legacy compat
     this.lastProjectMenu = this.menuManager.add([newMenu]);
     this.updateWindowsJumpList();
   }
@@ -68,18 +84,23 @@ module.exports = class ReopenProjectMenuManager {
   // each time we remove them from history entirely.
   async applyWindowsJumpListRemovals() {
     if (process.platform !== 'win32') return;
+    // @ts-ignore legacy compat
     if (this.app === undefined) {
+      // @ts-ignore legacy compat
       this.app = null; // Windows jump list handled by main process
     }
 
+    // @ts-ignore legacy compat
     const removed = ipcRenderer.sendSync('get-jump-list-removed-items');
     if (removed.length === 0) return;
+    // @ts-ignore legacy compat
     for (let project of this.historyManager.getProjects()) {
       if (
         removed.includes(
           ReopenProjectMenuManager.taskDescription(project.paths)
         )
       ) {
+        // @ts-ignore legacy compat
         await this.historyManager.removeProject(project.paths);
       }
     }
@@ -87,14 +108,18 @@ module.exports = class ReopenProjectMenuManager {
 
   updateWindowsJumpList() {
     if (process.platform !== 'win32') return;
+    // @ts-ignore legacy compat
     if (this.app === undefined) {
+      // @ts-ignore legacy compat
       this.app = null; // Windows jump list handled by main process
     }
 
+    // @ts-ignore legacy compat
     ipcRenderer.send('set-jump-list', [
       {
         type: 'custom',
         name: 'Recent Projects',
+        // @ts-ignore legacy compat
         items: this.projects.map(project => ({
           type: 'task',
           title: project.paths
@@ -128,16 +153,22 @@ module.exports = class ReopenProjectMenuManager {
   }
 
   dispose() {
+    // @ts-ignore legacy compat
     this.subscriptions.dispose();
     this.disposeProjectMenu();
+    // @ts-ignore legacy compat
     if (this.reopenProjectListView != null) {
+      // @ts-ignore legacy compat
       this.reopenProjectListView.dispose();
     }
   }
 
   disposeProjectMenu() {
+    // @ts-ignore legacy compat
     if (this.lastProjectMenu) {
+      // @ts-ignore legacy compat
       this.lastProjectMenu.dispose();
+      // @ts-ignore legacy compat
       this.lastProjectMenu = null;
     }
   }

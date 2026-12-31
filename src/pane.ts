@@ -20,6 +20,7 @@ class SaveCancelledError extends Error {}
 // pending items is shown in italics.
 module.exports = class Pane {
   inspect() {
+    // @ts-ignore legacy compat
     return `Pane ${this.id}`;
   }
 
@@ -69,83 +70,120 @@ module.exports = class Pane {
     this.saveItem = this.saveItem.bind(this);
     this.saveItemAs = this.saveItemAs.bind(this);
 
+    // @ts-ignore legacy compat
     this.id = params.id;
+    // @ts-ignore legacy compat
     if (this.id != null) {
+      // @ts-ignore legacy compat
       nextInstanceId = Math.max(nextInstanceId, this.id + 1);
     } else {
+      // @ts-ignore legacy compat
       this.id = nextInstanceId++;
     }
 
+    // @ts-ignore legacy compat
     this.activeItem = params.activeItem;
+    // @ts-ignore legacy compat
     this.focused = params.focused != null ? params.focused : false;
+    // @ts-ignore legacy compat
     this.applicationDelegate = params.applicationDelegate;
+    // @ts-ignore legacy compat
     this.notificationManager = params.notificationManager;
+    // @ts-ignore legacy compat
     this.config = params.config;
+    // @ts-ignore legacy compat
     this.deserializerManager = params.deserializerManager;
+    // @ts-ignore legacy compat
     this.viewRegistry = params.viewRegistry;
 
+    // @ts-ignore legacy compat
     this.emitter = new Emitter();
+    // @ts-ignore legacy compat
     this.alive = true;
+    // @ts-ignore legacy compat
     this.subscriptionsPerItem = new WeakMap();
+    // @ts-ignore legacy compat
     this.items = [];
+    // @ts-ignore legacy compat
     this.itemStack = [];
+    // @ts-ignore legacy compat
     this.container = null;
 
+    // @ts-ignore legacy compat
     this.addItems((params.items || []).filter(item => item));
+    // @ts-ignore legacy compat
     if (!this.getActiveItem()) this.setActiveItem(this.items[0]);
+    // @ts-ignore legacy compat
     this.addItemsToStack(params.itemStackIndices || []);
+    // @ts-ignore legacy compat
     this.setFlexScale(params.flexScale || 1);
   }
 
   getElement() {
+    // @ts-ignore legacy compat
     if (!this.element) {
+      // @ts-ignore legacy compat
       this.element = createPaneElement().initialize(this, {
+        // @ts-ignore legacy compat
         views: this.viewRegistry,
+        // @ts-ignore legacy compat
         applicationDelegate: this.applicationDelegate
       });
     }
+    // @ts-ignore legacy compat
     return this.element;
   }
 
   serialize() {
+    // @ts-ignore legacy compat
     const itemsToBeSerialized = this.items.filter(
       item => item && typeof item.serialize === 'function'
     );
 
     const itemStackIndices = [];
+    // @ts-ignore legacy compat
     for (const item of this.itemStack) {
       if (typeof item.serialize === 'function') {
         itemStackIndices.push(itemsToBeSerialized.indexOf(item));
       }
     }
 
+    // @ts-ignore legacy compat
     const activeItemIndex = itemsToBeSerialized.indexOf(this.activeItem);
 
     return {
       deserializer: 'Pane',
+      // @ts-ignore legacy compat
       id: this.id,
       items: itemsToBeSerialized.map(item => item.serialize()),
       itemStackIndices,
       activeItemIndex,
+      // @ts-ignore legacy compat
       focused: this.focused,
+      // @ts-ignore legacy compat
       flexScale: this.flexScale
     };
   }
 
   getParent() {
+    // @ts-ignore legacy compat
     return this.parent;
   }
 
   setParent(parent) {
+    // @ts-ignore legacy compat
     this.parent = parent;
   }
 
   getContainer() {
+    // @ts-ignore legacy compat
     return this.container;
   }
 
   setContainer(container) {
+    // @ts-ignore legacy compat
     if (container && container !== this.container) {
+      // @ts-ignore legacy compat
       this.container = container;
       container.didAddPane({ pane: this });
     }
@@ -167,12 +205,16 @@ module.exports = class Pane {
   }
 
   setFlexScale(flexScale) {
+    // @ts-ignore legacy compat
     this.flexScale = flexScale;
+    // @ts-ignore legacy compat
     this.emitter.emit('did-change-flex-scale', this.flexScale);
+    // @ts-ignore legacy compat
     return this.flexScale;
   }
 
   getFlexScale() {
+    // @ts-ignore legacy compat
     return this.flexScale;
   }
 
@@ -203,6 +245,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which '.dispose()' can be called to unsubscribe.
   onDidChangeFlexScale(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-change-flex-scale', callback);
   }
 
@@ -216,6 +259,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   observeFlexScale(callback) {
+    // @ts-ignore legacy compat
     callback(this.flexScale);
     return this.onDidChangeFlexScale(callback);
   }
@@ -229,6 +273,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidActivate(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-activate', callback);
   }
 
@@ -238,6 +283,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onWillDestroy(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('will-destroy', callback);
   }
 
@@ -247,6 +293,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidDestroy(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.once('did-destroy', callback);
   }
 
@@ -259,6 +306,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidChangeActive(callback) {
+    // @ts-ignore legacy compat
     return this.container.onDidChangeActivePane(activePane => {
       const isActive = this === activePane;
       callback(isActive);
@@ -287,6 +335,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidAddItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-add-item', callback);
   }
 
@@ -299,6 +348,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidRemoveItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-remove-item', callback);
   }
 
@@ -309,6 +359,7 @@ module.exports = class Pane {
   //     * `item` The pane item to be removed.
   //     * `index` {Number} indicating where the item is located.
   onWillRemoveItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('will-remove-item', callback);
   }
 
@@ -322,6 +373,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidMoveItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-move-item', callback);
   }
 
@@ -347,6 +399,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidChangeActiveItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-change-active-item', callback);
   }
 
@@ -359,6 +412,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onChooseNextMRUItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('choose-next-mru-item', callback);
   }
 
@@ -371,6 +425,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onChooseLastMRUItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('choose-last-mru-item', callback);
   }
 
@@ -383,6 +438,7 @@ module.exports = class Pane {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDoneChoosingMRUItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('done-choosing-mru-item', callback);
   }
 
@@ -409,6 +465,7 @@ module.exports = class Pane {
   // Returns a {Disposable} on which `.dispose()` can be called to
   // unsubscribe.
   onWillDestroyItem(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('will-destroy-item', callback);
   }
 
@@ -419,11 +476,13 @@ module.exports = class Pane {
 
   // Called by the view layer to indicate that the pane has lost focus.
   blur() {
+    // @ts-ignore legacy compat
     this.focused = false;
     return true; // if this is called from an event handler, don't cancel it
   }
 
   isFocused() {
+    // @ts-ignore legacy compat
     return this.focused;
   }
 
@@ -432,9 +491,11 @@ module.exports = class Pane {
   }
 
   unsubscribeFromItem(item) {
+    // @ts-ignore legacy compat
     const subscription = this.subscriptionsPerItem.get(item);
     if (subscription) {
       subscription.dispose();
+      // @ts-ignore legacy compat
       this.subscriptionsPerItem.delete(item);
     }
   }
@@ -447,6 +508,7 @@ module.exports = class Pane {
   //
   // Returns an {Array} of items.
   getItems() {
+    // @ts-ignore legacy compat
     return this.items.slice();
   }
 
@@ -454,32 +516,43 @@ module.exports = class Pane {
   //
   // Returns a pane item.
   getActiveItem() {
+    // @ts-ignore legacy compat
     return this.activeItem;
   }
 
   setActiveItem(activeItem, options) {
     const modifyStack = options && options.modifyStack;
+    // @ts-ignore legacy compat
     if (activeItem !== this.activeItem) {
       if (modifyStack !== false) this.addItemToStack(activeItem);
+      // @ts-ignore legacy compat
       this.activeItem = activeItem;
+      // @ts-ignore legacy compat
       this.emitter.emit('did-change-active-item', this.activeItem);
+      // @ts-ignore legacy compat
       if (this.container)
+        // @ts-ignore legacy compat
         this.container.didChangeActiveItemOnPane(this, this.activeItem);
     }
+    // @ts-ignore legacy compat
     return this.activeItem;
   }
 
   // Build the itemStack after deserializing
   addItemsToStack(itemStackIndices) {
+    // @ts-ignore legacy compat
     if (this.items.length > 0) {
       if (
+        // @ts-ignore legacy compat
         itemStackIndices.length !== this.items.length ||
         itemStackIndices.includes(-1)
       ) {
+        // @ts-ignore legacy compat
         itemStackIndices = this.items.map((item, i) => i);
       }
 
       for (let itemIndex of itemStackIndices) {
+        // @ts-ignore legacy compat
         this.addItemToStack(this.items[itemIndex]);
       }
     }
@@ -490,13 +563,17 @@ module.exports = class Pane {
     if (newItem == null) {
       return;
     }
+    // @ts-ignore legacy compat
     const index = this.itemStack.indexOf(newItem);
+    // @ts-ignore legacy compat
     if (index !== -1) this.itemStack.splice(index, 1);
+    // @ts-ignore legacy compat
     return this.itemStack.push(newItem);
   }
 
   // Return an {TextEditor} if the pane item is an {TextEditor}, or null otherwise.
   getActiveEditor() {
+    // @ts-ignore legacy compat
     if (this.activeItem instanceof TextEditor) return this.activeItem;
   }
 
@@ -506,18 +583,27 @@ module.exports = class Pane {
   //
   // Returns an item or `null` if no item exists at the given index.
   itemAtIndex(index) {
+    // @ts-ignore legacy compat
     return this.items[index];
   }
 
   // Makes the next item in the itemStack active.
   activateNextRecentlyUsedItem() {
+    // @ts-ignore legacy compat
     if (this.items.length > 1) {
+      // @ts-ignore legacy compat
       if (this.itemStackIndex == null)
+        // @ts-ignore legacy compat
         this.itemStackIndex = this.itemStack.length - 1;
+      // @ts-ignore legacy compat
       if (this.itemStackIndex === 0)
+        // @ts-ignore legacy compat
         this.itemStackIndex = this.itemStack.length;
+      // @ts-ignore legacy compat
       this.itemStackIndex--;
+      // @ts-ignore legacy compat
       const nextRecentlyUsedItem = this.itemStack[this.itemStackIndex];
+      // @ts-ignore legacy compat
       this.emitter.emit('choose-next-mru-item', nextRecentlyUsedItem);
       this.setActiveItem(nextRecentlyUsedItem, { modifyStack: false });
     }
@@ -525,15 +611,22 @@ module.exports = class Pane {
 
   // Makes the previous item in the itemStack active.
   activatePreviousRecentlyUsedItem() {
+    // @ts-ignore legacy compat
     if (this.items.length > 1) {
       if (
+        // @ts-ignore legacy compat
         this.itemStackIndex + 1 === this.itemStack.length ||
+        // @ts-ignore legacy compat
         this.itemStackIndex == null
       ) {
+        // @ts-ignore legacy compat
         this.itemStackIndex = -1;
       }
+      // @ts-ignore legacy compat
       this.itemStackIndex++;
+      // @ts-ignore legacy compat
       const previousRecentlyUsedItem = this.itemStack[this.itemStackIndex];
+      // @ts-ignore legacy compat
       this.emitter.emit('choose-last-mru-item', previousRecentlyUsedItem);
       this.setActiveItem(previousRecentlyUsedItem, { modifyStack: false });
     }
@@ -541,14 +634,18 @@ module.exports = class Pane {
 
   // Moves the active item to the end of the itemStack once the ctrl key is lifted
   moveActiveItemToTopOfStack() {
+    // @ts-ignore legacy compat
     delete this.itemStackIndex;
+    // @ts-ignore legacy compat
     this.addItemToStack(this.activeItem);
+    // @ts-ignore legacy compat
     this.emitter.emit('done-choosing-mru-item');
   }
 
   // Public: Makes the next item active.
   activateNextItem() {
     const index = this.getActiveItemIndex();
+    // @ts-ignore legacy compat
     if (index < this.items.length - 1) {
       this.activateItemAtIndex(index + 1);
     } else {
@@ -562,11 +659,13 @@ module.exports = class Pane {
     if (index > 0) {
       this.activateItemAtIndex(index - 1);
     } else {
+      // @ts-ignore legacy compat
       this.activateItemAtIndex(this.items.length - 1);
     }
   }
 
   activateLastItem() {
+    // @ts-ignore legacy compat
     this.activateItemAtIndex(this.items.length - 1);
   }
 
@@ -574,6 +673,7 @@ module.exports = class Pane {
   moveItemRight() {
     const index = this.getActiveItemIndex();
     const rightItemIndex = index + 1;
+    // @ts-ignore legacy compat
     if (rightItemIndex <= this.items.length - 1)
       this.moveItem(this.getActiveItem(), rightItemIndex);
   }
@@ -590,6 +690,7 @@ module.exports = class Pane {
   //
   // Returns a {Number}.
   getActiveItemIndex() {
+    // @ts-ignore legacy compat
     return this.items.indexOf(this.activeItem);
   }
 
@@ -598,6 +699,7 @@ module.exports = class Pane {
   // * `index` {Number}
   activateItemAtIndex(index) {
     const item = this.itemAtIndex(index) || this.getActiveItem();
+    // @ts-ignore legacy compat
     return this.setActiveItem(item);
   }
 
@@ -612,10 +714,12 @@ module.exports = class Pane {
   activateItem(item, options = {}) {
     if (item) {
       const index =
+        // @ts-ignore legacy compat
         this.getPendingItem() === this.activeItem
           ? this.getActiveItemIndex()
           : this.getActiveItemIndex() + 1;
       this.addItem(item, Object.assign({}, options, { index }));
+      // @ts-ignore legacy compat
       this.setActiveItem(item);
     }
   }
@@ -643,8 +747,11 @@ module.exports = class Pane {
     }
 
     const index =
+      // @ts-ignore legacy compat
       options.index != null ? options.index : this.getActiveItemIndex() + 1;
+    // @ts-ignore legacy compat
     const moved = options.moved != null ? options.moved : false;
+    // @ts-ignore legacy compat
     const pending = options.pending != null ? options.pending : false;
 
     if (!item || typeof item !== 'object') {
@@ -660,9 +767,11 @@ module.exports = class Pane {
       );
     }
 
+    // @ts-ignore legacy compat
     if (this.items.includes(item)) return;
 
     const itemSubscriptions = new CompositeDisposable();
+    // @ts-ignore legacy compat
     this.subscriptionsPerItem.set(item, itemSubscriptions);
     if (typeof item.onDidDestroy === 'function') {
       itemSubscriptions.add(
@@ -677,27 +786,37 @@ module.exports = class Pane {
       );
     }
 
+    // @ts-ignore legacy compat
     this.items.splice(index, 0, item);
     const lastPendingItem = this.getPendingItem();
     const replacingPendingItem = lastPendingItem != null && !moved;
+    // @ts-ignore legacy compat
     if (replacingPendingItem) this.pendingItem = null;
     if (pending) this.setPendingItem(item);
 
+    // @ts-ignore legacy compat
     this.emitter.emit('did-add-item', { item, index, moved });
     if (!moved) {
+      // @ts-ignore legacy compat
       if (this.container) this.container.didAddPaneItem(item, this, index);
     }
 
+    // @ts-ignore legacy compat
     if (replacingPendingItem) this.destroyItem(lastPendingItem);
+    // @ts-ignore legacy compat
     if (!this.getActiveItem()) this.setActiveItem(item);
     return item;
   }
 
   setPendingItem(item) {
+    // @ts-ignore legacy compat
     if (this.pendingItem !== item) {
+      // @ts-ignore legacy compat
       const mostRecentPendingItem = this.pendingItem;
+      // @ts-ignore legacy compat
       this.pendingItem = item;
       if (mostRecentPendingItem) {
+        // @ts-ignore legacy compat
         this.emitter.emit(
           'item-did-terminate-pending-state',
           mostRecentPendingItem
@@ -707,6 +826,7 @@ module.exports = class Pane {
   }
 
   getPendingItem() {
+    // @ts-ignore legacy compat
     return this.pendingItem || null;
   }
 
@@ -715,6 +835,7 @@ module.exports = class Pane {
   }
 
   onItemDidTerminatePendingState(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('item-did-terminate-pending-state', callback);
   }
 
@@ -728,6 +849,7 @@ module.exports = class Pane {
   //
   // Returns an {Array} of added items.
   addItems(items, index = this.getActiveItemIndex() + 1) {
+    // @ts-ignore legacy compat
     items = items.filter(item => !this.items.includes(item));
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
@@ -737,10 +859,13 @@ module.exports = class Pane {
   }
 
   removeItem(item, moved) {
+    // @ts-ignore legacy compat
     const index = this.items.indexOf(item);
     if (index === -1) return;
+    // @ts-ignore legacy compat
     if (this.getPendingItem() === item) this.pendingItem = null;
     this.removeItemFromStack(item);
+    // @ts-ignore legacy compat
     this.emitter.emit('will-remove-item', {
       item,
       index,
@@ -749,8 +874,11 @@ module.exports = class Pane {
     });
     this.unsubscribeFromItem(item);
 
+    // @ts-ignore legacy compat
     if (item === this.activeItem) {
+      // @ts-ignore legacy compat
       if (this.items.length === 1) {
+        // @ts-ignore legacy compat
         this.setActiveItem(undefined);
       } else if (index === 0) {
         this.activateNextItem();
@@ -758,15 +886,20 @@ module.exports = class Pane {
         this.activatePreviousItem();
       }
     }
+    // @ts-ignore legacy compat
     this.items.splice(index, 1);
+    // @ts-ignore legacy compat
     this.emitter.emit('did-remove-item', {
       item,
       index,
       destroyed: !moved,
       moved
     });
+    // @ts-ignore legacy compat
     if (!moved && this.container)
+      // @ts-ignore legacy compat
       this.container.didDestroyPaneItem({ item, index, pane: this });
+    // @ts-ignore legacy compat
     if (this.items.length === 0 && this.config.get('core.destroyEmptyPanes'))
       this.destroy();
   }
@@ -776,7 +909,9 @@ module.exports = class Pane {
   // * `item` The item to remove.
   // * `index` {Number} indicating the index to which to remove the item from the itemStack.
   removeItemFromStack(item) {
+    // @ts-ignore legacy compat
     const index = this.itemStack.indexOf(item);
+    // @ts-ignore legacy compat
     if (index !== -1) this.itemStack.splice(index, 1);
   }
 
@@ -785,9 +920,13 @@ module.exports = class Pane {
   // * `item` The item to move.
   // * `index` {Number} indicating the index to which to move the item.
   moveItem(item, newIndex) {
+    // @ts-ignore legacy compat
     const oldIndex = this.items.indexOf(item);
+    // @ts-ignore legacy compat
     this.items.splice(oldIndex, 1);
+    // @ts-ignore legacy compat
     this.items.splice(newIndex, 0, item);
+    // @ts-ignore legacy compat
     this.emitter.emit('did-move-item', { item, oldIndex, newIndex });
   }
 
@@ -806,6 +945,7 @@ module.exports = class Pane {
   //
   // Returns a {Promise} that resolves when the item is destroyed.
   destroyActiveItem() {
+    // @ts-ignore legacy compat
     return this.destroyItem(this.activeItem);
   }
 
@@ -825,6 +965,7 @@ module.exports = class Pane {
   // Returns a {Promise} that resolves with a {Boolean} indicating whether or not
   // the item was destroyed.
   async destroyItem(item, force) {
+    // @ts-ignore legacy compat
     const index = this.items.indexOf(item);
     if (index === -1) return false;
 
@@ -832,6 +973,7 @@ module.exports = class Pane {
       !force &&
       typeof item.isPermanentDockItem === 'function' &&
       item.isPermanentDockItem() &&
+      // @ts-ignore legacy compat
       (!this.container || this.container.getLocation() !== 'center')
     ) {
       return false;
@@ -839,16 +981,21 @@ module.exports = class Pane {
 
     // In the case where there are no `onWillDestroyPaneItem` listeners, preserve the old behavior
     // where `Pane.destroyItem` and callers such as `Pane.close` take effect synchronously.
+    // @ts-ignore legacy compat
     if (this.emitter.listenerCountForEventName('will-destroy-item') > 0) {
+      // @ts-ignore legacy compat
       await this.emitter.emitAsync('will-destroy-item', { item, index });
     }
     if (
+      // @ts-ignore legacy compat
       this.container &&
+      // @ts-ignore legacy compat
       this.container.emitter.listenerCountForEventName(
         'will-destroy-pane-item'
       ) > 0
     ) {
       let preventClosing = false;
+      // @ts-ignore legacy compat
       await this.container.willDestroyPaneItem({
         item,
         index,
@@ -874,6 +1021,7 @@ module.exports = class Pane {
 
   // Public: Destroy all items.
   destroyItems() {
+    // @ts-ignore legacy compat
     return Promise.all(this.getItems().map(item => this.destroyItem(item)));
   }
 
@@ -881,7 +1029,9 @@ module.exports = class Pane {
   destroyInactiveItems() {
     return Promise.all(
       this.getItems()
+        // @ts-ignore legacy compat
         .filter(item => item !== this.activeItem)
+        // @ts-ignore legacy compat
         .map(item => this.destroyItem(item))
     );
   }
@@ -908,6 +1058,7 @@ module.exports = class Pane {
         (typeof item.getTitle === 'function' && item.getTitle()) || uri;
 
       const saveDialog = (saveButtonText, saveFn, message) => {
+        // @ts-ignore legacy compat
         this.applicationDelegate.confirm(
           {
             message,
@@ -1032,6 +1183,7 @@ module.exports = class Pane {
     const saveDialogPromise = new Promise(resolve => {
       resolveSaveDialogPromise = resolve;
     });
+    // @ts-ignore legacy compat
     this.applicationDelegate.showSaveDialog(saveOptions, newItemPath => {
       if (newItemPath) {
         promisify(() => item.saveAs(newItemPath))
@@ -1066,6 +1218,7 @@ module.exports = class Pane {
   saveItems() {
     for (let item of this.getItems()) {
       if (typeof item.isModified === 'function' && item.isModified()) {
+        // @ts-ignore legacy compat
         this.saveItem(item);
       }
     }
@@ -1076,6 +1229,7 @@ module.exports = class Pane {
   //
   // * `uri` {String} containing a URI.
   itemForURI(uri) {
+    // @ts-ignore legacy compat
     return this.items.find(item => {
       if (typeof item.getURI === 'function') {
         return item.getURI() === uri;
@@ -1101,7 +1255,9 @@ module.exports = class Pane {
   }
 
   copyActiveItem() {
+    // @ts-ignore legacy compat
     if (this.activeItem && typeof this.activeItem.copy === 'function') {
+      // @ts-ignore legacy compat
       return this.activeItem.copy();
     }
   }
@@ -1114,15 +1270,19 @@ module.exports = class Pane {
   //
   // Returns a {Boolean}.
   isActive() {
+    // @ts-ignore legacy compat
     return this.container && this.container.getActivePane() === this;
   }
 
   // Public: Makes this pane the *active* pane, causing it to gain focus.
   activate() {
     if (this.isDestroyed()) throw new Error('Pane has been destroyed');
+    // @ts-ignore legacy compat
     this.focused = true;
 
+    // @ts-ignore legacy compat
     if (this.container) this.container.didActivatePane(this);
+    // @ts-ignore legacy compat
     this.emitter.emit('did-activate');
   }
 
@@ -1132,28 +1292,41 @@ module.exports = class Pane {
   // itself will not be destroyed.
   destroy() {
     if (
+      // @ts-ignore legacy compat
       this.container &&
+      // @ts-ignore legacy compat
       this.container.isAlive() &&
+      // @ts-ignore legacy compat
       this.container.getPanes().length === 1
     ) {
       return this.destroyItems();
     }
 
+    // @ts-ignore legacy compat
     this.emitter.emit('will-destroy');
+    // @ts-ignore legacy compat
     this.alive = false;
+    // @ts-ignore legacy compat
     if (this.container) {
+      // @ts-ignore legacy compat
       this.container.willDestroyPane({ pane: this });
+      // @ts-ignore legacy compat
       if (this.isActive()) this.container.activateNextPane();
     }
+    // @ts-ignore legacy compat
     this.emitter.emit('did-destroy');
+    // @ts-ignore legacy compat
     this.emitter.dispose();
+    // @ts-ignore legacy compat
     for (let item of this.items.slice()) {
       if (typeof item.destroy === 'function') item.destroy();
     }
+    // @ts-ignore legacy compat
     if (this.container) this.container.didDestroyPane({ pane: this });
   }
 
   isAlive() {
+    // @ts-ignore legacy compat
     return this.alive;
   }
 
@@ -1218,16 +1391,21 @@ module.exports = class Pane {
       params.items.push(this.copyActiveItem());
     }
 
+    // @ts-ignore legacy compat
     if (this.parent.orientation !== orientation) {
+      // @ts-ignore legacy compat
       this.parent.replaceChild(
         this,
         new PaneAxis(
           {
+            // @ts-ignore legacy compat
             container: this.container,
             orientation,
             children: [this],
+            // @ts-ignore legacy compat
             flexScale: this.flexScale
           },
+          // @ts-ignore legacy compat
           this.viewRegistry
         )
       );
@@ -1237,10 +1415,15 @@ module.exports = class Pane {
     const newPane = new Pane(
       Object.assign(
         {
+          // @ts-ignore legacy compat
           applicationDelegate: this.applicationDelegate,
+          // @ts-ignore legacy compat
           notificationManager: this.notificationManager,
+          // @ts-ignore legacy compat
           deserializerManager: this.deserializerManager,
+          // @ts-ignore legacy compat
           config: this.config,
+          // @ts-ignore legacy compat
           viewRegistry: this.viewRegistry
         },
         params
@@ -1249,14 +1432,18 @@ module.exports = class Pane {
 
     switch (side) {
       case 'before':
+        // @ts-ignore legacy compat
         this.parent.insertChildBefore(this, newPane);
         break;
       case 'after':
+        // @ts-ignore legacy compat
         this.parent.insertChildAfter(this, newPane);
         break;
     }
 
+    // @ts-ignore legacy compat
     if (params && params.moveActiveItem && this.activeItem)
+      // @ts-ignore legacy compat
       this.moveItemToPane(this.activeItem, newPane);
 
     newPane.activate();
@@ -1266,7 +1453,9 @@ module.exports = class Pane {
   // If the parent is a horizontal axis, returns its first child if it is a pane;
   // otherwise returns this pane.
   findLeftmostSibling() {
+    // @ts-ignore legacy compat
     if (this.parent.orientation === 'horizontal') {
+      // @ts-ignore legacy compat
       const [leftmostSibling] = this.parent.children;
       if (leftmostSibling instanceof PaneAxis) {
         return this;
@@ -1279,8 +1468,11 @@ module.exports = class Pane {
   }
 
   findRightmostSibling() {
+    // @ts-ignore legacy compat
     if (this.parent.orientation === 'horizontal') {
+      // @ts-ignore legacy compat
       const rightmostSibling = this.parent.children[
+        // @ts-ignore legacy compat
         this.parent.children.length - 1
       ];
       if (rightmostSibling instanceof PaneAxis) {
@@ -1298,6 +1490,7 @@ module.exports = class Pane {
   findOrCreateRightmostSibling() {
     const rightmostSibling = this.findRightmostSibling();
     if (rightmostSibling === this) {
+      // @ts-ignore legacy compat
       return this.splitRight();
     } else {
       return rightmostSibling;
@@ -1307,7 +1500,9 @@ module.exports = class Pane {
   // If the parent is a vertical axis, returns its first child if it is a pane;
   // otherwise returns this pane.
   findTopmostSibling() {
+    // @ts-ignore legacy compat
     if (this.parent.orientation === 'vertical') {
+      // @ts-ignore legacy compat
       const [topmostSibling] = this.parent.children;
       if (topmostSibling instanceof PaneAxis) {
         return this;
@@ -1320,8 +1515,11 @@ module.exports = class Pane {
   }
 
   findBottommostSibling() {
+    // @ts-ignore legacy compat
     if (this.parent.orientation === 'vertical') {
+      // @ts-ignore legacy compat
       const bottommostSibling = this.parent.children[
+        // @ts-ignore legacy compat
         this.parent.children.length - 1
       ];
       if (bottommostSibling instanceof PaneAxis) {
@@ -1339,6 +1537,7 @@ module.exports = class Pane {
   findOrCreateBottommostSibling() {
     const bottommostSibling = this.findBottommostSibling();
     if (bottommostSibling === this) {
+      // @ts-ignore legacy compat
       return this.splitDown();
     } else {
       return bottommostSibling;
@@ -1362,16 +1561,19 @@ module.exports = class Pane {
       error.path || (typeof item.getPath === 'function' && item.getPath());
     const addWarningWithPath = (message, options) => {
       if (itemPath) message = `${message} '${itemPath}'`;
+      // @ts-ignore legacy compat
       this.notificationManager.addWarning(message, options);
     };
 
     const customMessage = this.getMessageForErrorCode(error.code);
     if (customMessage != null) {
+      // @ts-ignore legacy compat
       addWarningWithPath(`Unable to save file: ${customMessage}`);
     } else if (
       error.code === 'EISDIR' ||
       (error.message && error.message.endsWith('is a directory'))
     ) {
+      // @ts-ignore legacy compat
       return this.notificationManager.addWarning(
         `Unable to save file: ${error.message}`
       );
@@ -1387,6 +1589,7 @@ module.exports = class Pane {
       );
       if (errorMatch) {
         const fileName = errorMatch[1];
+        // @ts-ignore legacy compat
         this.notificationManager.addWarning(
           `Unable to save file: A directory in the path '${fileName}' could not be written to`
         );

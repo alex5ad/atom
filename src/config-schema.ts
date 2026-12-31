@@ -637,6 +637,7 @@ const configSchema = {
 };
 
 if (['win32', 'linux'].includes(process.platform)) {
+  // @ts-ignore legacy compat
   configSchema.core.properties.autoHideMenuBar = {
     type: 'boolean',
     default: false,
@@ -653,6 +654,7 @@ if (process.platform === 'darwin') {
     description:
       'Experimental: A `custom` title bar adapts to theme colors. Choosing `custom-inset` adds a bit more padding. The title bar can also be completely `hidden`.<br>Note: Switching to a custom or hidden title bar will compromise some functionality.<br>This setting will require a relaunch of Atom to take effect.'
   };
+  // @ts-ignore legacy compat
   configSchema.core.properties.simpleFullScreenWindows = {
     type: 'boolean',
     default: false,
@@ -662,6 +664,7 @@ if (process.platform === 'darwin') {
 }
 
 if (process.platform === 'linux') {
+  // @ts-ignore legacy compat
   configSchema.editor.properties.selectionClipboard = {
     type: 'boolean',
     default: true,

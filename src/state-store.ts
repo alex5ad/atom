@@ -3,16 +3,23 @@
 
 module.exports = class StateStore {
   constructor(databaseName, version) {
+    // @ts-ignore legacy compat
     this.connected = false;
+    // @ts-ignore legacy compat
     this.databaseName = databaseName;
+    // @ts-ignore legacy compat
     this.version = version;
   }
 
   get dbPromise() {
+    // @ts-ignore legacy compat
     if (!this._dbPromise) {
+      // @ts-ignore legacy compat
       this._dbPromise = new Promise(resolve => {
+        // @ts-ignore legacy compat
         const dbOpenRequest = indexedDB.open(this.databaseName, this.version);
         dbOpenRequest.onupgradeneeded = event => {
+          // @ts-ignore legacy compat
           let db = event.target.result;
           db.onerror = error => {
             atom.notifications.addFatalError('Error loading database', {
@@ -24,6 +31,7 @@ module.exports = class StateStore {
           db.createObjectStore('states');
         };
         dbOpenRequest.onsuccess = () => {
+          // @ts-ignore legacy compat
           this.connected = true;
           resolve(dbOpenRequest.result);
         };
@@ -33,16 +41,19 @@ module.exports = class StateStore {
             dismissable: true
           });
           console.error('Could not connect to indexedDB', error);
+          // @ts-ignore legacy compat
           this.connected = false;
           resolve(null);
         };
       });
     }
 
+    // @ts-ignore legacy compat
     return this._dbPromise;
   }
 
   isConnected() {
+    // @ts-ignore legacy compat
     return this.connected;
   }
 
@@ -53,6 +64,7 @@ module.exports = class StateStore {
   save(key, value) {
     return new Promise((resolve, reject) => {
       this.dbPromise.then(db => {
+        // @ts-ignore legacy compat
         if (db == null) return resolve();
 
         const request = db
@@ -93,6 +105,7 @@ module.exports = class StateStore {
   delete(key) {
     return new Promise((resolve, reject) => {
       this.dbPromise.then(db => {
+        // @ts-ignore legacy compat
         if (db == null) return resolve();
 
         const request = db

@@ -49,37 +49,56 @@ module.exports = class BufferedProcess {
   //     when this BufferedProcess is created. Defaults to true.  When set to false you
   //     must call the `start` method to start the process.
   constructor({
+    // @ts-ignore legacy compat
     command,
+    // @ts-ignore legacy compat
     args,
     options = {},
+    // @ts-ignore legacy compat
     stdout,
+    // @ts-ignore legacy compat
     stderr,
+    // @ts-ignore legacy compat
     exit,
     autoStart = true
   } = {}) {
+    // @ts-ignore legacy compat
     this.emitter = new Emitter();
+    // @ts-ignore legacy compat
     this.command = command;
+    // @ts-ignore legacy compat
     this.args = args;
+    // @ts-ignore legacy compat
     this.options = options;
+    // @ts-ignore legacy compat
     this.stdout = stdout;
+    // @ts-ignore legacy compat
     this.stderr = stderr;
+    // @ts-ignore legacy compat
     this.exit = exit;
     if (autoStart === true) {
       this.start();
     }
+    // @ts-ignore legacy compat
     this.killed = false;
   }
 
   start() {
+    // @ts-ignore legacy compat
     if (this.started === true) return;
 
+    // @ts-ignore legacy compat
     this.started = true;
     // Related to joyent/node#2318
+    // @ts-ignore legacy compat
     if (process.platform === 'win32' && this.options.shell === undefined) {
+      // @ts-ignore legacy compat
       this.spawnWithEscapedWindowsArgs(this.command, this.args, this.options);
     } else {
+      // @ts-ignore legacy compat
       this.spawn(this.command, this.args, this.options);
     }
+    // @ts-ignore legacy compat
     this.handleEvents(this.stdout, this.stderr, this.exit);
   }
 
@@ -134,6 +153,7 @@ module.exports = class BufferedProcess {
   //
   // Returns a {Disposable}
   onWillThrowError(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('will-throw-error', callback);
   }
 
@@ -151,6 +171,7 @@ module.exports = class BufferedProcess {
     let buffered = '';
 
     stream.on('data', data => {
+      // @ts-ignore legacy compat
       if (this.killed) return;
 
       let bufferedLength = buffered.length;
@@ -165,6 +186,7 @@ module.exports = class BufferedProcess {
     });
 
     stream.on('close', () => {
+      // @ts-ignore legacy compat
       if (this.killed) return;
       if (buffered.length > 0) onLines(buffered);
       onDone();
@@ -176,8 +198,10 @@ module.exports = class BufferedProcess {
   // This is required since killing the cmd.exe does not terminate child
   // processes.
   killOnWindows() {
+    // @ts-ignore legacy compat
     if (!this.process) return;
 
+    // @ts-ignore legacy compat
     const parentPid = this.process.pid;
     const cmd = 'wmic';
     const args = [
@@ -206,11 +230,13 @@ module.exports = class BufferedProcess {
     wmicProcess.stdout.on('close', () => {
       for (let pid of output.split(/\s+/)) {
         if (!/^\d{1,10}$/.test(pid)) continue;
+        // @ts-ignore legacy compat
         pid = parseInt(pid, 10);
 
         if (!pid || pid === parentPid) continue;
 
         try {
+          // @ts-ignore legacy compat
           process.kill(pid);
         } catch (error) {}
       }
@@ -220,7 +246,9 @@ module.exports = class BufferedProcess {
   }
 
   killProcess() {
+    // @ts-ignore legacy compat
     if (this.process) this.process.kill();
+    // @ts-ignore legacy compat
     this.process = null;
   }
 
@@ -249,8 +277,10 @@ module.exports = class BufferedProcess {
 
   // Public: Terminate the process.
   kill() {
+    // @ts-ignore legacy compat
     if (this.killed) return;
 
+    // @ts-ignore legacy compat
     this.killed = true;
     if (process.platform === 'win32') {
       this.killOnWindows();
@@ -261,6 +291,7 @@ module.exports = class BufferedProcess {
 
   spawn(command, args, options) {
     try {
+      // @ts-ignore legacy compat
       this.process = ChildProcess.spawn(command, args, options);
     } catch (spawnError) {
       process.nextTick(() => this.handleError(spawnError));
@@ -268,9 +299,11 @@ module.exports = class BufferedProcess {
   }
 
   handleEvents(stdout, stderr, exit) {
+    // @ts-ignore legacy compat
     if (!this.process) return;
 
     const triggerExitCallback = () => {
+      // @ts-ignore legacy compat
       if (this.killed) return;
       if (
         stdoutClosed &&
@@ -289,6 +322,7 @@ module.exports = class BufferedProcess {
 
     if (stdout) {
       stdoutClosed = false;
+      // @ts-ignore legacy compat
       this.bufferStream(this.process.stdout, stdout, () => {
         stdoutClosed = true;
         triggerExitCallback();
@@ -297,6 +331,7 @@ module.exports = class BufferedProcess {
 
     if (stderr) {
       stderrClosed = false;
+      // @ts-ignore legacy compat
       this.bufferStream(this.process.stderr, stderr, () => {
         stderrClosed = true;
         triggerExitCallback();
@@ -305,6 +340,7 @@ module.exports = class BufferedProcess {
 
     if (exit) {
       processExited = false;
+      // @ts-ignore legacy compat
       this.process.on('exit', code => {
         exitCode = code;
         processExited = true;
@@ -312,6 +348,7 @@ module.exports = class BufferedProcess {
       });
     }
 
+    // @ts-ignore legacy compat
     this.process.on('error', error => {
       this.handleError(error);
     });
@@ -324,11 +361,14 @@ module.exports = class BufferedProcess {
       handled = true;
     };
 
+    // @ts-ignore legacy compat
     this.emitter.emit('will-throw-error', { error, handle });
 
     if (error.code === 'ENOENT' && error.syscall.indexOf('spawn') === 0) {
       error = new Error(
+        // @ts-ignore legacy compat
         `Failed to spawn command \`${this.command}\`. Make sure \`${
+          // @ts-ignore legacy compat
           this.command
         }\` is installed and on your PATH`,
         error.path

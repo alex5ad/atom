@@ -9,10 +9,14 @@ const MenuHelpers = require('../menu-helpers');
 // and maintain the state of all menu items.
 module.exports = class ApplicationMenu {
   constructor(version, autoUpdateManager) {
+    // @ts-ignore legacy compat
     this.version = version;
+    // @ts-ignore legacy compat
     this.autoUpdateManager = autoUpdateManager;
+    // @ts-ignore legacy compat
     this.windowTemplates = new WeakMap();
     this.setActiveTemplate(this.getDefaultTemplate());
+    // @ts-ignore legacy compat
     this.autoUpdateManager.on('state-changed', state =>
       this.showUpdateMenuItem(state)
     );
@@ -27,34 +31,46 @@ module.exports = class ApplicationMenu {
   update(window, template, keystrokesByCommand) {
     this.translateTemplate(template, keystrokesByCommand);
     this.substituteVersion(template);
+    // @ts-ignore legacy compat
     this.windowTemplates.set(window, template);
+    // @ts-ignore legacy compat
     if (window === this.lastFocusedWindow)
       return this.setActiveTemplate(template);
   }
 
   setActiveTemplate(template) {
+    // @ts-ignore legacy compat
     if (!_.isEqual(template, this.activeTemplate)) {
+      // @ts-ignore legacy compat
       this.activeTemplate = template;
+      // @ts-ignore legacy compat
       this.menu = Menu.buildFromTemplate(_.deepClone(template));
+      // @ts-ignore legacy compat
       Menu.setApplicationMenu(this.menu);
     }
 
+    // @ts-ignore legacy compat
     return this.showUpdateMenuItem(this.autoUpdateManager.getState());
   }
 
   // Register a BrowserWindow with this application menu.
   addWindow(window) {
+    // @ts-ignore legacy compat
     if (this.lastFocusedWindow == null) this.lastFocusedWindow = window;
 
     const focusHandler = () => {
+      // @ts-ignore legacy compat
       this.lastFocusedWindow = window;
+      // @ts-ignore legacy compat
       const template = this.windowTemplates.get(window);
       if (template) this.setActiveTemplate(template);
     };
 
     window.on('focus', focusHandler);
     window.once('closed', () => {
+      // @ts-ignore legacy compat
       if (window === this.lastFocusedWindow) this.lastFocusedWindow = null;
+      // @ts-ignore legacy compat
       this.windowTemplates.delete(window);
       window.removeListener('focus', focusHandler);
     });
@@ -99,6 +115,7 @@ module.exports = class ApplicationMenu {
   // enable - If true enables all window specific items, if false disables all
   //          window specific items.
   enableWindowSpecificItems(enable) {
+    // @ts-ignore legacy compat
     for (let item of this.flattenMenuItems(this.menu)) {
       if (item.metadata && item.metadata.windowSpecific) item.enabled = enable;
     }
@@ -109,11 +126,13 @@ module.exports = class ApplicationMenu {
     let item = this.flattenMenuTemplate(template).find(
       ({ label }) => label === 'VERSION'
     );
+    // @ts-ignore legacy compat
     if (item) item.label = `Version ${this.version}`;
   }
 
   // Sets the proper visible state the update menu items
   showUpdateMenuItem(state) {
+    // @ts-ignore legacy compat
     const items = this.flattenMenuItems(this.menu);
     const checkForUpdateItem = items.find(
       ({ id }) => id === 'Check for Update'

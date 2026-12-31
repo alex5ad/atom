@@ -48,30 +48,40 @@ let SequenceCount = 0;
 module.exports = class CommandRegistry {
   constructor() {
     this.handleCommandEvent = this.handleCommandEvent.bind(this);
+    // @ts-ignore legacy compat
     this.rootNode = null;
     this.clear();
   }
 
   clear() {
+    // @ts-ignore legacy compat
     this.registeredCommands = {};
+    // @ts-ignore legacy compat
     this.selectorBasedListenersByCommandName = {};
+    // @ts-ignore legacy compat
     this.inlineListenersByCommandName = {};
+    // @ts-ignore legacy compat
     this.emitter = new Emitter();
   }
 
   attach(rootNode) {
+    // @ts-ignore legacy compat
     this.rootNode = rootNode;
+    // @ts-ignore legacy compat
     for (const command in this.selectorBasedListenersByCommandName) {
       this.commandRegistered(command);
     }
 
+    // @ts-ignore legacy compat
     for (const command in this.inlineListenersByCommandName) {
       this.commandRegistered(command);
     }
   }
 
   destroy() {
+    // @ts-ignore legacy compat
     for (const commandName in this.registeredCommands) {
+      // @ts-ignore legacy compat
       this.rootNode.removeEventListener(
         commandName,
         this.handleCommandEvent,
@@ -171,9 +181,12 @@ module.exports = class CommandRegistry {
   }
 
   addSelectorBasedListener(selector, commandName, listener) {
+    // @ts-ignore legacy compat
     if (this.selectorBasedListenersByCommandName[commandName] == null) {
+      // @ts-ignore legacy compat
       this.selectorBasedListenersByCommandName[commandName] = [];
     }
+    // @ts-ignore legacy compat
     const listenersForCommand = this.selectorBasedListenersByCommandName[
       commandName
     ];
@@ -192,16 +205,20 @@ module.exports = class CommandRegistry {
         1
       );
       if (listenersForCommand.length === 0) {
+        // @ts-ignore legacy compat
         delete this.selectorBasedListenersByCommandName[commandName];
       }
     });
   }
 
   addInlineListener(element, commandName, listener) {
+    // @ts-ignore legacy compat
     if (this.inlineListenersByCommandName[commandName] == null) {
+      // @ts-ignore legacy compat
       this.inlineListenersByCommandName[commandName] = new WeakMap();
     }
 
+    // @ts-ignore legacy compat
     const listenersForCommand = this.inlineListenersByCommandName[commandName];
     let listenersForElement = listenersForCommand.get(element);
     if (!listenersForElement) {
@@ -246,7 +263,9 @@ module.exports = class CommandRegistry {
     let currentTarget = target;
     while (true) {
       let listeners;
+      // @ts-ignore legacy compat
       for (const name in this.inlineListenersByCommandName) {
+        // @ts-ignore legacy compat
         listeners = this.inlineListenersByCommandName[name];
         if (listeners.has(currentTarget) && !commandNames.has(name)) {
           commandNames.add(name);
@@ -257,7 +276,9 @@ module.exports = class CommandRegistry {
         }
       }
 
+      // @ts-ignore legacy compat
       for (const commandName in this.selectorBasedListenersByCommandName) {
+        // @ts-ignore legacy compat
         listeners = this.selectorBasedListenersByCommandName[commandName];
         for (const listener of listeners) {
           if (listener.matchesTarget(currentTarget)) {
@@ -298,6 +319,7 @@ module.exports = class CommandRegistry {
   // * `callback` {Function} to be called before dispatching each command
   //   * `event` The Event that will be dispatched
   onWillDispatch(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('will-dispatch', callback);
   }
 
@@ -306,12 +328,15 @@ module.exports = class CommandRegistry {
   // * `callback` {Function} to be called after dispatching each command
   //   * `event` The Event that was dispatched
   onDidDispatch(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-dispatch', callback);
   }
 
   getSnapshot() {
     const snapshot = {};
+    // @ts-ignore legacy compat
     for (const commandName in this.selectorBasedListenersByCommandName) {
+      // @ts-ignore legacy compat
       const listeners = this.selectorBasedListenersByCommandName[commandName];
       snapshot[commandName] = listeners.slice();
     }
@@ -319,9 +344,11 @@ module.exports = class CommandRegistry {
   }
 
   restoreSnapshot(snapshot) {
+    // @ts-ignore legacy compat
     this.selectorBasedListenersByCommandName = {};
     for (const commandName in snapshot) {
       const listeners = snapshot[commandName];
+      // @ts-ignore legacy compat
       this.selectorBasedListenersByCommandName[commandName] = listeners.slice();
     }
   }
@@ -377,17 +404,21 @@ module.exports = class CommandRegistry {
       }
     }
 
+    // @ts-ignore legacy compat
     this.emitter.emit('will-dispatch', dispatchedEvent);
 
     while (true) {
+      // @ts-ignore legacy compat
       const commandInlineListeners = this.inlineListenersByCommandName[
         event.type
       ]
+        // @ts-ignore legacy compat
         ? this.inlineListenersByCommandName[event.type].get(currentTarget)
         : null;
       let listeners = commandInlineListeners || [];
       if (currentTarget.webkitMatchesSelector != null) {
         const selectorBasedListeners = (
+          // @ts-ignore legacy compat
           this.selectorBasedListenersByCommandName[event.type] || []
         )
           .filter(listener => listener.matchesTarget(currentTarget))
@@ -415,16 +446,20 @@ module.exports = class CommandRegistry {
       currentTarget = currentTarget.parentNode || window;
     }
 
+    // @ts-ignore legacy compat
     this.emitter.emit('did-dispatch', dispatchedEvent);
 
     return matched.length > 0 ? Promise.all(matched) : null;
   }
 
   commandRegistered(commandName) {
+    // @ts-ignore legacy compat
     if (this.rootNode != null && !this.registeredCommands[commandName]) {
+      // @ts-ignore legacy compat
       this.rootNode.addEventListener(commandName, this.handleCommandEvent, {
         capture: true
       });
+      // @ts-ignore legacy compat
       return (this.registeredCommands[commandName] = true);
     }
   }
@@ -436,16 +471,23 @@ module.exports = class CommandRegistry {
 // };
 class SelectorBasedListener {
   constructor(selector, commandName, listener) {
+    // @ts-ignore legacy compat
     this.selector = selector;
+    // @ts-ignore legacy compat
     this.didDispatch = extractDidDispatch(listener);
+    // @ts-ignore legacy compat
     this.descriptor = extractDescriptor(commandName, listener);
+    // @ts-ignore legacy compat
     this.specificity = calculateSpecificity(this.selector);
+    // @ts-ignore legacy compat
     this.sequenceNumber = SequenceCount++;
   }
 
   compare(other) {
     return (
+      // @ts-ignore legacy compat
       this.specificity - other.specificity ||
+      // @ts-ignore legacy compat
       this.sequenceNumber - other.sequenceNumber
     );
   }
@@ -453,6 +495,7 @@ class SelectorBasedListener {
   matchesTarget(target) {
     return (
       target.webkitMatchesSelector &&
+      // @ts-ignore legacy compat
       target.webkitMatchesSelector(this.selector)
     );
   }
@@ -460,7 +503,9 @@ class SelectorBasedListener {
 
 class InlineListener {
   constructor(commandName, listener) {
+    // @ts-ignore legacy compat
     this.didDispatch = extractDidDispatch(listener);
+    // @ts-ignore legacy compat
     this.descriptor = extractDescriptor(commandName, listener);
   }
 }

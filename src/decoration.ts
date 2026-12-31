@@ -83,12 +83,18 @@ module.exports = class Decoration {
   */
 
   constructor(marker, decorationManager, properties) {
+    // @ts-ignore legacy compat
     this.marker = marker;
+    // @ts-ignore legacy compat
     this.decorationManager = decorationManager;
+    // @ts-ignore legacy compat
     this.emitter = new Emitter();
+    // @ts-ignore legacy compat
     this.id = nextId();
     this.setProperties(properties);
+    // @ts-ignore legacy compat
     this.destroyed = false;
+    // @ts-ignore legacy compat
     this.markerDestroyDisposable = this.marker.onDidDestroy(() =>
       this.destroy()
     );
@@ -99,18 +105,26 @@ module.exports = class Decoration {
   // You can also destroy the marker if you own it, which will destroy this
   // decoration.
   destroy() {
+    // @ts-ignore legacy compat
     if (this.destroyed) {
       return;
     }
+    // @ts-ignore legacy compat
     this.markerDestroyDisposable.dispose();
+    // @ts-ignore legacy compat
     this.markerDestroyDisposable = null;
+    // @ts-ignore legacy compat
     this.destroyed = true;
+    // @ts-ignore legacy compat
     this.decorationManager.didDestroyMarkerDecoration(this);
+    // @ts-ignore legacy compat
     this.emitter.emit('did-destroy');
+    // @ts-ignore legacy compat
     return this.emitter.dispose();
   }
 
   isDestroyed() {
+    // @ts-ignore legacy compat
     return this.destroyed;
   }
 
@@ -127,6 +141,7 @@ module.exports = class Decoration {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidChangeProperties(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-change-properties', callback);
   }
 
@@ -136,6 +151,7 @@ module.exports = class Decoration {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidDestroy(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.once('did-destroy', callback);
   }
 
@@ -145,11 +161,13 @@ module.exports = class Decoration {
 
   // Essential: An id unique across all {Decoration} objects
   getId() {
+    // @ts-ignore legacy compat
     return this.id;
   }
 
   // Essential: Returns the marker associated with this {Decoration}
   getMarker() {
+    // @ts-ignore legacy compat
     return this.marker;
   }
 
@@ -161,6 +179,7 @@ module.exports = class Decoration {
   //
   // Returns {Boolean}
   isType(type) {
+    // @ts-ignore legacy compat
     return Decoration.isType(this.properties, type);
   }
 
@@ -170,6 +189,7 @@ module.exports = class Decoration {
 
   // Essential: Returns the {Decoration}'s properties.
   getProperties() {
+    // @ts-ignore legacy compat
     return this.properties;
   }
 
@@ -183,15 +203,21 @@ module.exports = class Decoration {
   //
   // * `newProperties` {Object} eg. `{type: 'line-number', class: 'my-new-class'}`
   setProperties(newProperties) {
+    // @ts-ignore legacy compat
     if (this.destroyed) {
       return;
     }
+    // @ts-ignore legacy compat
     const oldProperties = this.properties;
+    // @ts-ignore legacy compat
     this.properties = normalizeDecorationProperties(this, newProperties);
     if (newProperties.type != null) {
+      // @ts-ignore legacy compat
       this.decorationManager.decorationDidChangeType(this);
     }
+    // @ts-ignore legacy compat
     this.decorationManager.emitDidUpdateDecorations();
+    // @ts-ignore legacy compat
     return this.emitter.emit('did-change-properties', {
       oldProperties,
       newProperties
@@ -203,6 +229,7 @@ module.exports = class Decoration {
   */
 
   inspect() {
+    // @ts-ignore legacy compat
     return `<Decoration ${this.id}>`;
   }
 
@@ -216,6 +243,7 @@ module.exports = class Decoration {
     }
     for (let key in decorationPattern) {
       const value = decorationPattern[key];
+      // @ts-ignore legacy compat
       if (this.properties[key] !== value) {
         return false;
       }
@@ -227,10 +255,15 @@ module.exports = class Decoration {
     if (duration == null) {
       duration = 500;
     }
+    // @ts-ignore legacy compat
     this.properties.flashRequested = true;
+    // @ts-ignore legacy compat
     this.properties.flashClass = klass;
+    // @ts-ignore legacy compat
     this.properties.flashDuration = duration;
+    // @ts-ignore legacy compat
     this.decorationManager.emitDidUpdateDecorations();
+    // @ts-ignore legacy compat
     return this.emitter.emit('did-flash');
   }
 };

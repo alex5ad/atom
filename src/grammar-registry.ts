@@ -18,9 +18,13 @@ const PATH_SPLIT_REGEX = new RegExp('[/.]');
 //
 // An instance of this class is always available as the `atom.grammars` global.
 module.exports = class GrammarRegistry {
+  // @ts-ignore legacy compat
   constructor({ config } = {}) {
+    // @ts-ignore legacy compat
     this.config = config;
+    // @ts-ignore legacy compat
     this.subscriptions = new CompositeDisposable();
+    // @ts-ignore legacy compat
     this.textmateRegistry = new FirstMate.GrammarRegistry({
       maxTokensPerLine: 100,
       maxLineLength: 1000
@@ -29,22 +33,36 @@ module.exports = class GrammarRegistry {
   }
 
   clear() {
+    // @ts-ignore legacy compat
     this.textmateRegistry.clear();
+    // @ts-ignore legacy compat
     this.treeSitterGrammarsById = {};
+    // @ts-ignore legacy compat
     if (this.subscriptions) this.subscriptions.dispose();
+    // @ts-ignore legacy compat
     this.subscriptions = new CompositeDisposable();
+    // @ts-ignore legacy compat
     this.languageOverridesByBufferId = new Map();
+    // @ts-ignore legacy compat
     this.grammarScoresByBuffer = new Map();
+    // @ts-ignore legacy compat
     this.textMateScopeNamesByTreeSitterLanguageId = new Map();
+    // @ts-ignore legacy compat
     this.treeSitterLanguageIdsByTextMateScopeName = new Map();
 
     const grammarAddedOrUpdated = this.grammarAddedOrUpdated.bind(this);
+    // @ts-ignore legacy compat
     this.textmateRegistry.onDidAddGrammar(grammarAddedOrUpdated);
+    // @ts-ignore legacy compat
     this.textmateRegistry.onDidUpdateGrammar(grammarAddedOrUpdated);
 
+    // @ts-ignore legacy compat
     this.subscriptions.add(
+      // @ts-ignore legacy compat
       this.config.onDidChange('core.useTreeSitterParsers', () => {
+        // @ts-ignore legacy compat
         this.grammarScoresByBuffer.forEach((score, buffer) => {
+          // @ts-ignore legacy compat
           if (!this.languageOverridesByBufferId.has(buffer.id)) {
             this.autoAssignLanguageMode(buffer);
           }
@@ -55,6 +73,7 @@ module.exports = class GrammarRegistry {
 
   serialize() {
     const languageOverridesByBufferId = {};
+    // @ts-ignore legacy compat
     this.languageOverridesByBufferId.forEach((languageId, bufferId) => {
       languageOverridesByBufferId[bufferId] = languageId;
     });
@@ -63,6 +82,7 @@ module.exports = class GrammarRegistry {
 
   deserialize(params) {
     for (const bufferId in params.languageOverridesByBufferId || {}) {
+      // @ts-ignore legacy compat
       this.languageOverridesByBufferId.set(
         bufferId,
         params.languageOverridesByBufferId[bufferId]
@@ -83,8 +103,10 @@ module.exports = class GrammarRegistry {
   // Returns a {Disposable} that can be used to stop updating the buffer's
   // language mode.
   maintainLanguageMode(buffer) {
+    // @ts-ignore legacy compat
     this.grammarScoresByBuffer.set(buffer, null);
 
+    // @ts-ignore legacy compat
     const languageOverride = this.languageOverridesByBufferId.get(buffer.id);
     if (languageOverride) {
       this.assignLanguageMode(buffer, languageOverride);
@@ -93,27 +115,38 @@ module.exports = class GrammarRegistry {
     }
 
     const pathChangeSubscription = buffer.onDidChangePath(() => {
+      // @ts-ignore legacy compat
       this.grammarScoresByBuffer.delete(buffer);
+      // @ts-ignore legacy compat
       if (!this.languageOverridesByBufferId.has(buffer.id)) {
         this.autoAssignLanguageMode(buffer);
       }
     });
 
     const destroySubscription = buffer.onDidDestroy(() => {
+      // @ts-ignore legacy compat
       this.grammarScoresByBuffer.delete(buffer);
+      // @ts-ignore legacy compat
       this.languageOverridesByBufferId.delete(buffer.id);
+      // @ts-ignore legacy compat
       this.subscriptions.remove(destroySubscription);
+      // @ts-ignore legacy compat
       this.subscriptions.remove(pathChangeSubscription);
     });
 
+    // @ts-ignore legacy compat
     this.subscriptions.add(pathChangeSubscription, destroySubscription);
 
     return new Disposable(() => {
       destroySubscription.dispose();
       pathChangeSubscription.dispose();
+      // @ts-ignore legacy compat
       this.subscriptions.remove(pathChangeSubscription);
+      // @ts-ignore legacy compat
       this.subscriptions.remove(destroySubscription);
+      // @ts-ignore legacy compat
       this.grammarScoresByBuffer.delete(buffer);
+      // @ts-ignore legacy compat
       this.languageOverridesByBufferId.delete(buffer.id);
     });
   }
@@ -133,12 +166,16 @@ module.exports = class GrammarRegistry {
     if (languageId != null) {
       grammar = this.grammarForId(languageId);
       if (!grammar) return false;
+      // @ts-ignore legacy compat
       this.languageOverridesByBufferId.set(buffer.id, languageId);
     } else {
+      // @ts-ignore legacy compat
       this.languageOverridesByBufferId.set(buffer.id, null);
+      // @ts-ignore legacy compat
       grammar = this.textmateRegistry.nullGrammar;
     }
 
+    // @ts-ignore legacy compat
     this.grammarScoresByBuffer.set(buffer, null);
     if (grammar !== buffer.getLanguageMode().grammar) {
       buffer.setLanguageMode(
@@ -159,7 +196,9 @@ module.exports = class GrammarRegistry {
   assignGrammar(buffer, grammar) {
     if (!grammar) return false;
     if (buffer.getBuffer) buffer = buffer.getBuffer();
+    // @ts-ignore legacy compat
     this.languageOverridesByBufferId.set(buffer.id, grammar.scopeName || null);
+    // @ts-ignore legacy compat
     this.grammarScoresByBuffer.set(buffer, null);
     if (grammar !== buffer.getLanguageMode().grammar) {
       buffer.setLanguageMode(
@@ -174,6 +213,7 @@ module.exports = class GrammarRegistry {
   //
   // Returns a {String} id of the language
   getAssignedLanguageId(buffer) {
+    // @ts-ignore legacy compat
     return this.languageOverridesByBufferId.get(buffer.id);
   }
 
@@ -187,7 +227,9 @@ module.exports = class GrammarRegistry {
       buffer.getPath(),
       getGrammarSelectionContent(buffer)
     );
+    // @ts-ignore legacy compat
     this.languageOverridesByBufferId.delete(buffer.id);
+    // @ts-ignore legacy compat
     this.grammarScoresByBuffer.set(buffer, result.score);
     if (result.grammar !== buffer.getLanguageMode().grammar) {
       buffer.setLanguageMode(
@@ -201,10 +243,12 @@ module.exports = class GrammarRegistry {
       return new TreeSitterLanguageMode({
         grammar,
         buffer,
+        // @ts-ignore legacy compat
         config: this.config,
         grammars: this
       });
     } else {
+      // @ts-ignore legacy compat
       return new TextMateLanguageMode({ grammar, buffer, config: this.config });
     }
   }
@@ -290,7 +334,9 @@ module.exports = class GrammarRegistry {
     let pathScore = 0;
 
     let customFileTypes;
+    // @ts-ignore legacy compat
     if (this.config.get('core.customFileTypes')) {
+      // @ts-ignore legacy compat
       customFileTypes = this.config.get('core.customFileTypes')[
         grammar.scopeName
       ];
@@ -358,12 +404,16 @@ module.exports = class GrammarRegistry {
     if (!languageId) return null;
     if (this.shouldUseTreeSitterParser(languageId)) {
       return (
+        // @ts-ignore legacy compat
         this.treeSitterGrammarsById[languageId] ||
+        // @ts-ignore legacy compat
         this.textmateRegistry.grammarForScopeName(languageId)
       );
     } else {
       return (
+        // @ts-ignore legacy compat
         this.textmateRegistry.grammarForScopeName(languageId) ||
+        // @ts-ignore legacy compat
         this.treeSitterGrammarsById[languageId]
       );
     }
@@ -394,6 +444,7 @@ module.exports = class GrammarRegistry {
     if (buffer) {
       const grammar = this.grammarForScopeName(languageId);
       if (grammar)
+        // @ts-ignore legacy compat
         this.languageOverridesByBufferId.set(buffer.id, grammar.name);
     }
   }
@@ -406,14 +457,17 @@ module.exports = class GrammarRegistry {
   clearGrammarOverrideForPath(filePath) {
     Grim.deprecate('Use atom.grammars.autoAssignLanguageMode(buffer) instead');
     const buffer = atom.project.findBufferForPath(filePath);
+    // @ts-ignore legacy compat
     if (buffer) this.languageOverridesByBufferId.delete(buffer.id);
   }
 
   grammarAddedOrUpdated(grammar) {
     if (grammar.scopeName && !grammar.id) grammar.id = grammar.scopeName;
 
+    // @ts-ignore legacy compat
     this.grammarScoresByBuffer.forEach((score, buffer) => {
       const languageMode = buffer.getLanguageMode();
+      // @ts-ignore legacy compat
       const languageOverride = this.languageOverridesByBufferId.get(buffer.id);
 
       if (
@@ -430,11 +484,13 @@ module.exports = class GrammarRegistry {
           buffer.getPath(),
           getGrammarSelectionContent(buffer)
         );
+        // @ts-ignore legacy compat
         const currentScore = this.grammarScoresByBuffer.get(buffer);
         if (currentScore == null || score > currentScore) {
           buffer.setLanguageMode(
             this.languageModeForGrammarAndBuffer(grammar, buffer)
           );
+          // @ts-ignore legacy compat
           this.grammarScoresByBuffer.set(buffer, score);
           return;
         }
@@ -451,6 +507,7 @@ module.exports = class GrammarRegistry {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidAddGrammar(callback) {
+    // @ts-ignore legacy compat
     return this.textmateRegistry.onDidAddGrammar(callback);
   }
 
@@ -462,6 +519,7 @@ module.exports = class GrammarRegistry {
   //
   // Returns a {Disposable} on which `.dispose()` can be called to unsubscribe.
   onDidUpdateGrammar(callback) {
+    // @ts-ignore legacy compat
     return this.textmateRegistry.onDidUpdateGrammar(callback);
   }
 
@@ -476,6 +534,7 @@ module.exports = class GrammarRegistry {
   //   * `content` A {Function} that is called with syntax nodes of the specified `type` and
   //     returns another syntax node or array of syntax nodes that contain the embedded source code.
   addInjectionPoint(grammarId, injectionPoint) {
+    // @ts-ignore legacy compat
     const grammar = this.treeSitterGrammarsById[grammarId];
     if (grammar) {
       if (grammar.addInjectionPoint) {
@@ -484,26 +543,32 @@ module.exports = class GrammarRegistry {
         grammar.injectionPoints.push(injectionPoint);
       }
     } else {
+      // @ts-ignore legacy compat
       this.treeSitterGrammarsById[grammarId] = {
         injectionPoints: [injectionPoint]
       };
     }
     return new Disposable(() => {
+      // @ts-ignore legacy compat
       const grammar = this.treeSitterGrammarsById[grammarId];
       grammar.removeInjectionPoint(injectionPoint);
     });
   }
 
   get nullGrammar() {
+    // @ts-ignore legacy compat
     return this.textmateRegistry.nullGrammar;
   }
 
   get grammars() {
+    // @ts-ignore legacy compat
     return this.getGrammars();
   }
 
   decodeTokens() {
+    // @ts-ignore legacy compat
     return this.textmateRegistry.decodeTokens.apply(
+      // @ts-ignore legacy compat
       this.textmateRegistry,
       arguments
     );
@@ -516,8 +581,10 @@ module.exports = class GrammarRegistry {
   addGrammar(grammar) {
     if (grammar instanceof TreeSitterGrammar) {
       const existingParams =
+        // @ts-ignore legacy compat
         this.treeSitterGrammarsById[grammar.scopeName] || {};
       if (grammar.scopeName)
+        // @ts-ignore legacy compat
         this.treeSitterGrammarsById[grammar.scopeName] = grammar;
       if (existingParams.injectionPoints) {
         for (const injectionPoint of existingParams.injectionPoints) {
@@ -527,19 +594,23 @@ module.exports = class GrammarRegistry {
       this.grammarAddedOrUpdated(grammar);
       return new Disposable(() => this.removeGrammar(grammar));
     } else {
+      // @ts-ignore legacy compat
       return this.textmateRegistry.addGrammar(grammar);
     }
   }
 
   removeGrammar(grammar) {
     if (grammar instanceof TreeSitterGrammar) {
+      // @ts-ignore legacy compat
       delete this.treeSitterGrammarsById[grammar.scopeName];
     } else {
+      // @ts-ignore legacy compat
       return this.textmateRegistry.removeGrammar(grammar);
     }
   }
 
   removeGrammarForScopeName(scopeName) {
+    // @ts-ignore legacy compat
     return this.textmateRegistry.removeGrammarForScopeName(scopeName);
   }
 
@@ -612,6 +683,7 @@ module.exports = class GrammarRegistry {
           `Grammar missing required scopeName property: ${grammarPath}`
         );
       }
+      // @ts-ignore legacy compat
       return this.textmateRegistry.createGrammar(grammarPath, params);
     }
   }
@@ -624,23 +696,29 @@ module.exports = class GrammarRegistry {
   //
   // Returns a non-empty {Array} of {Grammar} instances.
   getGrammars(params) {
+    // @ts-ignore legacy compat
     let tmGrammars = this.textmateRegistry.getGrammars();
     if (!(params && params.includeTreeSitter)) return tmGrammars;
 
+    // @ts-ignore legacy compat
     const tsGrammars = Object.values(this.treeSitterGrammarsById).filter(
+      // @ts-ignore legacy compat
       g => g.scopeName
     );
     return tmGrammars.concat(tsGrammars); // NullGrammar is expected to be first
   }
 
   scopeForId(id) {
+    // @ts-ignore legacy compat
     return this.textmateRegistry.scopeForId(id);
   }
 
   treeSitterGrammarForLanguageString(languageString) {
     let longestMatchLength = 0;
     let grammarWithLongestMatch = null;
+    // @ts-ignore legacy compat
     for (const id in this.treeSitterGrammarsById) {
+      // @ts-ignore legacy compat
       const grammar = this.treeSitterGrammarsById[id];
       if (grammar.injectionRegex) {
         const match = languageString.match(grammar.injectionRegex);
@@ -657,6 +735,7 @@ module.exports = class GrammarRegistry {
   }
 
   shouldUseTreeSitterParser(languageId) {
+    // @ts-ignore legacy compat
     return this.config.get('core.useTreeSitterParsers', {
       scope: new ScopeDescriptor({ scopes: [languageId] })
     });

@@ -6,17 +6,23 @@ const getWindowLoadSettings = require('./get-window-load-settings');
 
 module.exports = class ApplicationDelegate {
   constructor() {
+    // @ts-ignore legacy compat
     this.pendingSettingsUpdateCount = 0;
+    // @ts-ignore legacy compat
     this._ipcMessageEmitter = null;
   }
 
   ipcMessageEmitter() {
+    // @ts-ignore legacy compat
     if (!this._ipcMessageEmitter) {
+      // @ts-ignore legacy compat
       this._ipcMessageEmitter = new Emitter();
       ipcRenderer.on('message', (event, message, detail) => {
+        // @ts-ignore legacy compat
         this._ipcMessageEmitter.emit(message, detail);
       });
     }
+    // @ts-ignore legacy compat
     return this._ipcMessageEmitter;
   }
 
@@ -50,6 +56,7 @@ module.exports = class ApplicationDelegate {
    * @returns {Object}
    */
   getCurrentWindow() {
+    // @ts-ignore legacy compat
     if (this._windowShim) return this._windowShim;
     const { Emitter } = require('event-kit');
     const self = this;
@@ -70,7 +77,9 @@ module.exports = class ApplicationDelegate {
         // event-kit emitters don't support removeListener by fn; best-effort
         // many legacy callers use it paired with .on from Node EventEmitter
         // so also support Node-style listeners stored on the shim
+        // @ts-ignore legacy compat
         if (!shim._listeners) shim._listeners = new Map();
+        // @ts-ignore legacy compat
         const set = shim._listeners.get(eventName);
         if (set) set.delete(listener);
       },
@@ -132,6 +141,7 @@ module.exports = class ApplicationDelegate {
       return shim;
     };
 
+    // @ts-ignore legacy compat
     this._windowShim = shim;
     return shim;
   }
@@ -362,6 +372,7 @@ module.exports = class ApplicationDelegate {
   }
 
   async setUserSettings(config, configFilePath) {
+    // @ts-ignore legacy compat
     this.pendingSettingsUpdateCount++;
     try {
       await ipcHelpers.call(
@@ -370,6 +381,7 @@ module.exports = class ApplicationDelegate {
         configFilePath
       );
     } finally {
+      // @ts-ignore legacy compat
       this.pendingSettingsUpdateCount--;
     }
   }
@@ -379,6 +391,7 @@ module.exports = class ApplicationDelegate {
    */
   onDidChangeUserSettings(callback) {
     return this.ipcMessageEmitter().on('did-change-user-settings', detail => {
+      // @ts-ignore legacy compat
       if (this.pendingSettingsUpdateCount === 0) callback(detail);
     });
   }

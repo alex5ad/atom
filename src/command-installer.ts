@@ -4,10 +4,12 @@ const fs = require('fs-plus');
 
 module.exports = class CommandInstaller {
   constructor(applicationDelegate) {
+    // @ts-ignore legacy compat
     this.applicationDelegate = applicationDelegate;
   }
 
   initialize(appVersion) {
+    // @ts-ignore legacy compat
     this.appVersion = appVersion;
   }
 
@@ -21,6 +23,7 @@ module.exports = class CommandInstaller {
 
   installShellCommandsInteractively() {
     const showErrorDialog = error => {
+      // @ts-ignore legacy compat
       this.applicationDelegate.confirm(
         {
           message: 'Failed to install shell commands',
@@ -34,6 +37,7 @@ module.exports = class CommandInstaller {
       if (error) return showErrorDialog(error);
       this.installApmCommand(true, (error, apmCommandName) => {
         if (error) return showErrorDialog(error);
+        // @ts-ignore legacy compat
         this.applicationDelegate.confirm(
           {
             message: 'Commands installed.',
@@ -46,6 +50,7 @@ module.exports = class CommandInstaller {
   }
 
   getCommandNameForChannel(commandName) {
+    // @ts-ignore legacy compat
     let channelMatch = this.appVersion.match(/beta|nightly/);
     let channel = channelMatch ? channelMatch[0] : '';
 

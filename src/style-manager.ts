@@ -15,16 +15,24 @@ const DEPRECATED_SYNTAX_SELECTORS = require('./deprecated-syntax-selectors');
 // which clone and attach style elements in different contexts.
 module.exports = class StyleManager {
   constructor() {
+    // @ts-ignore legacy compat
     this.emitter = new Emitter();
+    // @ts-ignore legacy compat
     this.styleElements = [];
+    // @ts-ignore legacy compat
     this.styleElementsBySourcePath = {};
+    // @ts-ignore legacy compat
     this.deprecationsBySourcePath = {};
   }
 
   initialize({ configDirPath }) {
+    // @ts-ignore legacy compat
     this.configDirPath = configDirPath;
+    // @ts-ignore legacy compat
     if (this.configDirPath != null) {
+      // @ts-ignore legacy compat
       this.cacheDirPath = path.join(
+        // @ts-ignore legacy compat
         this.configDirPath,
         'compile-cache',
         'style-manager'
@@ -75,6 +83,7 @@ module.exports = class StyleManager {
   // Returns a {Disposable} on which `.dispose()` can be called to cancel the
   // subscription.
   onDidAddStyleElement(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-add-style-element', callback);
   }
 
@@ -86,6 +95,7 @@ module.exports = class StyleManager {
   // Returns a {Disposable} on which `.dispose()` can be called to cancel the
   // subscription.
   onDidRemoveStyleElement(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-remove-style-element', callback);
   }
 
@@ -103,10 +113,12 @@ module.exports = class StyleManager {
   // Returns a {Disposable} on which `.dispose()` can be called to cancel the
   // subscription.
   onDidUpdateStyleElement(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-update-style-element', callback);
   }
 
   onDidUpdateDeprecations(callback) {
+    // @ts-ignore legacy compat
     return this.emitter.on('did-update-deprecations', callback);
   }
 
@@ -116,6 +128,7 @@ module.exports = class StyleManager {
 
   // Extended: Get all loaded style elements.
   getStyleElements() {
+    // @ts-ignore legacy compat
     return this.styleElements.slice();
   }
 
@@ -123,45 +136,62 @@ module.exports = class StyleManager {
     let styleElement;
     let updated;
     if (
+      // @ts-ignore legacy compat
       params.sourcePath != null &&
+      // @ts-ignore legacy compat
       this.styleElementsBySourcePath[params.sourcePath] != null
     ) {
       updated = true;
+      // @ts-ignore legacy compat
       styleElement = this.styleElementsBySourcePath[params.sourcePath];
     } else {
       updated = false;
       styleElement = document.createElement('style');
+      // @ts-ignore legacy compat
       if (params.sourcePath != null) {
+        // @ts-ignore legacy compat
         styleElement.sourcePath = params.sourcePath;
+        // @ts-ignore legacy compat
         styleElement.setAttribute('source-path', params.sourcePath);
       }
+      // @ts-ignore legacy compat
       if (params.context != null) {
+        // @ts-ignore legacy compat
         styleElement.context = params.context;
+        // @ts-ignore legacy compat
         styleElement.setAttribute('context', params.context);
       }
+      // @ts-ignore legacy compat
       if (params.priority != null) {
+        // @ts-ignore legacy compat
         styleElement.priority = params.priority;
+        // @ts-ignore legacy compat
         styleElement.setAttribute('priority', params.priority);
       }
     }
 
+    // @ts-ignore legacy compat
     if (params.skipDeprecatedSelectorsTransformation) {
       styleElement.textContent = source;
     } else {
       const transformed = this.upgradeDeprecatedSelectorsForStyleSheet(
         source,
+        // @ts-ignore legacy compat
         params.context
       );
       styleElement.textContent = transformed.source;
       if (transformed.deprecationMessage) {
+        // @ts-ignore legacy compat
         this.deprecationsBySourcePath[params.sourcePath] = {
           message: transformed.deprecationMessage
         };
+        // @ts-ignore legacy compat
         this.emitter.emit('did-update-deprecations');
       }
     }
 
     if (updated) {
+      // @ts-ignore legacy compat
       this.emitter.emit('did-update-style-element', styleElement);
     } else {
       this.addStyleElement(styleElement);
@@ -172,9 +202,12 @@ module.exports = class StyleManager {
   }
 
   addStyleElement(styleElement) {
+    // @ts-ignore legacy compat
     let insertIndex = this.styleElements.length;
     if (styleElement.priority != null) {
+      // @ts-ignore legacy compat
       for (let i = 0; i < this.styleElements.length; i++) {
+        // @ts-ignore legacy compat
         const existingElement = this.styleElements[i];
         if (existingElement.priority > styleElement.priority) {
           insertIndex = i;
@@ -183,34 +216,44 @@ module.exports = class StyleManager {
       }
     }
 
+    // @ts-ignore legacy compat
     this.styleElements.splice(insertIndex, 0, styleElement);
     if (
       styleElement.sourcePath != null &&
+      // @ts-ignore legacy compat
       this.styleElementsBySourcePath[styleElement.sourcePath] == null
     ) {
+      // @ts-ignore legacy compat
       this.styleElementsBySourcePath[styleElement.sourcePath] = styleElement;
     }
+    // @ts-ignore legacy compat
     this.emitter.emit('did-add-style-element', styleElement);
   }
 
   removeStyleElement(styleElement) {
+    // @ts-ignore legacy compat
     const index = this.styleElements.indexOf(styleElement);
     if (index !== -1) {
+      // @ts-ignore legacy compat
       this.styleElements.splice(index, 1);
       if (styleElement.sourcePath != null) {
+        // @ts-ignore legacy compat
         delete this.styleElementsBySourcePath[styleElement.sourcePath];
       }
+      // @ts-ignore legacy compat
       this.emitter.emit('did-remove-style-element', styleElement);
     }
   }
 
   upgradeDeprecatedSelectorsForStyleSheet(styleSheet, context) {
+    // @ts-ignore legacy compat
     if (this.cacheDirPath != null) {
       const hash = crypto.createHash('sha1');
       if (context != null) {
         hash.update(context);
       }
       hash.update(styleSheet);
+      // @ts-ignore legacy compat
       const cacheFilePath = path.join(this.cacheDirPath, hash.digest('hex'));
       try {
         return JSON.parse(fs.readFileSync(cacheFilePath));
@@ -228,14 +271,17 @@ module.exports = class StyleManager {
   }
 
   getDeprecations() {
+    // @ts-ignore legacy compat
     return this.deprecationsBySourcePath;
   }
 
   clearDeprecations() {
+    // @ts-ignore legacy compat
     this.deprecationsBySourcePath = {};
   }
 
   getSnapshot() {
+    // @ts-ignore legacy compat
     return this.styleElements.slice();
   }
 
@@ -268,16 +314,19 @@ module.exports = class StyleManager {
   //
   // Returns a {String}.
   getUserStyleSheetPath() {
+    // @ts-ignore legacy compat
     if (this.configDirPath == null) {
       return '';
     } else {
       const stylesheetPath = fs.resolve(
+        // @ts-ignore legacy compat
         path.join(this.configDirPath, 'styles'),
         ['css', 'less']
       );
       if (fs.isFileSync(stylesheetPath)) {
         return stylesheetPath;
       } else {
+        // @ts-ignore legacy compat
         return path.join(this.configDirPath, 'styles.less');
       }
     }

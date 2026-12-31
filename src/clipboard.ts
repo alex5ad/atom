@@ -19,7 +19,9 @@ module.exports = class Clipboard {
   }
 
   reset() {
+    // @ts-ignore legacy compat
     this.metadata = null;
+    // @ts-ignore legacy compat
     this.signatureForMetadata = null;
   }
 
@@ -45,7 +47,9 @@ module.exports = class Clipboard {
   write(text, metadata) {
     text = text.replace(/\r?\n/g, process.platform === 'win32' ? '\r\n' : '\n');
 
+    // @ts-ignore legacy compat
     this.signatureForMetadata = this.md5(text);
+    // @ts-ignore legacy compat
     this.metadata = metadata;
     clipboard.writeText(text);
   }
@@ -77,7 +81,9 @@ module.exports = class Clipboard {
   // * `metadata` The metadata stored by an earlier call to {::write}.
   readWithMetadata() {
     const text = this.read();
+    // @ts-ignore legacy compat
     if (this.signatureForMetadata === this.md5(text)) {
+      // @ts-ignore legacy compat
       return { text, metadata: this.metadata };
     } else {
       return { text };

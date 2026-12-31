@@ -33,12 +33,18 @@ module.exports = class AtomWindow extends EventEmitter {
     this.id = nextId++;
     this.atomApplication = atomApplication;
     this.fileRecoveryService = fileRecoveryService;
+    // @ts-ignore legacy compat
     this.isSpec = settings.isSpec;
+    // @ts-ignore legacy compat
     this.headless = settings.headless;
+    // @ts-ignore legacy compat
     this.safeMode = settings.safeMode;
+    // @ts-ignore legacy compat
     this.devMode = settings.devMode;
+    // @ts-ignore legacy compat
     this.resourcePath = settings.resourcePath;
 
+    // @ts-ignore legacy compat
     const locationsToOpen = settings.locationsToOpen || [];
 
     this.loadedPromise = new Promise(resolve => {
@@ -87,13 +93,18 @@ module.exports = class AtomWindow extends EventEmitter {
     // Don't set icon on Windows so the exe's ico will be used as window and
     // taskbar's icon. See https://github.com/atom/atom/issues/4811 for more.
     if (process.platform === 'linux')
+      // @ts-ignore legacy compat
       options.icon = nativeImage.createFromPath(ICON_PATH);
+    // @ts-ignore legacy compat
     if (this.shouldAddCustomTitleBar()) options.titleBarStyle = 'hidden';
     if (this.shouldAddCustomInsetTitleBar())
+      // @ts-ignore legacy compat
       options.titleBarStyle = 'hiddenInset';
+    // @ts-ignore legacy compat
     if (this.shouldHideTitleBar()) options.frame = false;
 
     const BrowserWindowConstructor =
+      // @ts-ignore legacy compat
       settings.browserWindowConstructor || BrowserWindow;
     this.browserWindow = new BrowserWindowConstructor(options);
 

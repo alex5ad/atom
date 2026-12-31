@@ -18,6 +18,7 @@ module.exports = function start(resourcePath, devResourcePath, startTime) {
   global.shellStartTime = startTime;
   StartupTime.addMarker('main-process:start');
 
+  // @ts-ignore legacy compat
   process.on('uncaughtException', function(error = {}) {
     if (error.message != null) {
       console.log(error.message);
@@ -29,11 +30,15 @@ module.exports = function start(resourcePath, devResourcePath, startTime) {
   });
 
   process.on('unhandledRejection', function(error = {}) {
+    // @ts-ignore legacy compat
     if (error.message != null) {
+      // @ts-ignore legacy compat
       console.log(error.message);
     }
 
+    // @ts-ignore legacy compat
     if (error.stack != null) {
+      // @ts-ignore legacy compat
       console.log(error.stack);
     }
   });

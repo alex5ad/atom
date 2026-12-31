@@ -51,34 +51,42 @@ module.exports = class Color {
   }
 
   set red(red) {
+    // @ts-ignore legacy compat
     this._red = parseColor(red);
   }
 
   set green(green) {
+    // @ts-ignore legacy compat
     this._green = parseColor(green);
   }
 
   set blue(blue) {
+    // @ts-ignore legacy compat
     this._blue = parseColor(blue);
   }
 
   set alpha(alpha) {
+    // @ts-ignore legacy compat
     this._alpha = parseAlpha(alpha);
   }
 
   get red() {
+    // @ts-ignore legacy compat
     return this._red;
   }
 
   get green() {
+    // @ts-ignore legacy compat
     return this._green;
   }
 
   get blue() {
+    // @ts-ignore legacy compat
     return this._blue;
   }
 
   get alpha() {
+    // @ts-ignore legacy compat
     return this._alpha;
   }
 

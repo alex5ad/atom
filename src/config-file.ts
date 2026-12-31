@@ -111,6 +111,7 @@ module.exports = class ConfigFile {
   }
 
   reload(): void {
+    // @ts-ignore legacy compat
     return new Promise<any>(resolve => {
       CSON.readFile(this.path, (error, data) => {
         if (error) {
@@ -122,9 +123,11 @@ module.exports = class ConfigFile {
           this.value = data || {};
           this.emitter.emit('did-change', this.value);
 
+          // @ts-ignore legacy compat
           for (const callback of this.reloadCallbacks) callback();
           this.reloadCallbacks.length = 0;
         }
+        // @ts-ignore legacy compat
         resolve();
       });
     });

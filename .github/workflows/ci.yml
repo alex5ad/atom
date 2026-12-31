@@ -56,7 +56,6 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          npm config set msvs_version 2022
           echo "GYP_MSVS_VERSION=2022" >> $env:GITHUB_ENV
 
       - name: Patch and rebuild native modules

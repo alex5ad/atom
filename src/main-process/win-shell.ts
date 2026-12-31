@@ -20,24 +20,32 @@ class ShellOption {
     this.register = this.register.bind(this);
     this.deregister = this.deregister.bind(this);
     this.update = this.update.bind(this);
+    // @ts-ignore legacy compat
     this.key = key;
+    // @ts-ignore legacy compat
     this.parts = parts;
   }
 
   isRegistered(callback) {
     new Registry({
       hive: 'HKCU',
+      // @ts-ignore legacy compat
       key: `${this.key}\\${this.parts[0].key}`
+    // @ts-ignore legacy compat
     }).get(this.parts[0].name, (err, val) =>
+      // @ts-ignore legacy compat
       callback(err == null && val != null && val.value === this.parts[0].value)
     );
   }
 
   register(callback) {
+    // @ts-ignore legacy compat
     let doneCount = this.parts.length;
+    // @ts-ignore legacy compat
     this.parts.forEach(part => {
       let reg = new Registry({
         hive: 'HKCU',
+        // @ts-ignore legacy compat
         key: part.key != null ? `${this.key}\\${part.key}` : this.key
       });
       return reg.create(() =>
@@ -51,6 +59,7 @@ class ShellOption {
   deregister(callback) {
     this.isRegistered(isRegistered => {
       if (isRegistered) {
+        // @ts-ignore legacy compat
         new Registry({ hive: 'HKCU', key: this.key }).destroy(() =>
           callback(null, true)
         );
@@ -63,7 +72,9 @@ class ShellOption {
   update(callback) {
     new Registry({
       hive: 'HKCU',
+      // @ts-ignore legacy compat
       key: `${this.key}\\${this.parts[0].key}`
+    // @ts-ignore legacy compat
     }).get(this.parts[0].name, (err, val) => {
       if (err != null || val == null) {
         callback(err);

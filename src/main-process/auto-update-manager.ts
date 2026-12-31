@@ -58,16 +58,19 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     autoUpdater.setFeedURL(this.feedUrl);
 
     autoUpdater.on('checking-for-update', () => {
+      // @ts-ignore legacy compat
       this.setState(CheckingState);
       this.emitWindowEvent('checking-for-update', undefined);
     });
 
     autoUpdater.on('update-not-available', () => {
+      // @ts-ignore legacy compat
       this.setState(NoUpdateAvailableState);
       this.emitWindowEvent('update-not-available', undefined);
     });
 
     autoUpdater.on('update-available', () => {
+      // @ts-ignore legacy compat
       this.setState(DownloadingState);
       // We use sendMessage to send an event called 'update-available' in 'update-downloaded'
       // once the update download is complete. This mismatch between the electron
@@ -81,6 +84,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
       'update-downloaded',
       (event, releaseNotes, releaseVersion) => {
         this.releaseVersion = releaseVersion;
+        // @ts-ignore legacy compat
         this.setState(UpdateAvailableState);
         this.emitUpdateAvailableEvent();
       }
@@ -99,10 +103,12 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     switch (process.platform) {
       case 'win32':
         if (!autoUpdater.supportsUpdates()) {
+          // @ts-ignore legacy compat
           this.setState(UnsupportedState);
         }
         break;
       case 'linux':
+        // @ts-ignore legacy compat
         this.setState(UnsupportedState);
     }
   }
@@ -176,6 +182,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
    * Checks for updates.
    * @param {{hidePopups?: boolean}} [options] - Options.
    */
+  // @ts-ignore legacy compat
   check({ hidePopups } = {}) {
     if (!hidePopups) {
       autoUpdater.once('update-not-available', this.onUpdateNotAvailable);

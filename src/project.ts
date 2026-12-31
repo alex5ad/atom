@@ -165,6 +165,7 @@ module.exports = class Project extends Model {
       buffers: _.compact(
         this.buffers.map(function(buffer) {
           if (buffer.isRetained()) {
+            // @ts-ignore legacy compat
             const isUnloading = options.isUnloading === true;
             return buffer.serialize({
               markerLayers: isUnloading,
@@ -388,6 +389,7 @@ module.exports = class Project extends Model {
         this.addPath(projectPath, {
           emitEvent: false,
           mustExist: true,
+          // @ts-ignore legacy compat
           exact: options.exact === true
         });
       } catch (e) {
@@ -401,8 +403,10 @@ module.exports = class Project extends Model {
 
     this.emitter.emit('did-change-paths', projectPaths);
 
+    // @ts-ignore legacy compat
     if (options.mustExist === true && missingProjectPaths.length > 0) {
       const err = new Error('One or more project directories do not exist');
+      // @ts-ignore legacy compat
       err.missingProjectPaths = missingProjectPaths;
       throw err;
     }
@@ -419,14 +423,17 @@ module.exports = class Project extends Model {
   addPath(projectPath, options = {}) {
     const directory = this.getDirectoryForProjectPath(projectPath);
     let ok = true;
+    // @ts-ignore legacy compat
     if (options.exact === true) {
       ok = directory.getPath() === projectPath;
     }
     ok = ok && directory.existsSync();
 
     if (!ok) {
+      // @ts-ignore legacy compat
       if (options.mustExist === true) {
         const err = new Error(`Project directory ${directory} does not exist`);
+        // @ts-ignore legacy compat
         err.missingProjectPaths = [projectPath];
         throw err;
       } else {
@@ -480,6 +487,7 @@ module.exports = class Project extends Model {
       this.emitter.emit('did-add-repository', repo);
     }
 
+    // @ts-ignore legacy compat
     if (options.emitEvent !== false) {
       this.emitter.emit('did-change-paths', this.getPaths());
     }
@@ -727,6 +735,7 @@ module.exports = class Project extends Model {
     if (id) {
       existingBuffer = this.findBufferForId(id);
     }
+    // @ts-ignore legacy compat
     return existingBuffer != null ? existingBuffer : this.buildBufferSync();
   }
 

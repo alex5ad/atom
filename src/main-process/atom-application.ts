@@ -540,6 +540,7 @@ module.exports = class AtomApplication extends EventEmitter {
     if (test) {
       return this.runTests({
         headless: true,
+        // @ts-ignore legacy compat
         devMode,
         resourcePath: this.resourcePath,
         executedFrom,
@@ -555,6 +556,7 @@ module.exports = class AtomApplication extends EventEmitter {
         resourcePath: this.resourcePath,
         executedFrom,
         pathsToOpen,
+        // @ts-ignore legacy compat
         timeout,
         env
       });
@@ -736,15 +738,18 @@ module.exports = class AtomApplication extends EventEmitter {
 
     this.on('application:quit', () => app.quit());
     this.on('application:new-window', () =>
+      // @ts-ignore legacy compat
       this.openPath(createOpenSettings({}))
     );
     this.on('application:new-file', () =>
       (this.focusedWindow() || this).openPath()
     );
     this.on('application:open-dev', () =>
+      // @ts-ignore legacy compat
       this.promptForPathToOpen('all', { devMode: true })
     );
     this.on('application:open-safe', () =>
+      // @ts-ignore legacy compat
       this.promptForPathToOpen('all', { safeMode: true })
     );
     this.on('application:inspect', ({ x, y, atomWindow }) => {
@@ -788,6 +793,7 @@ module.exports = class AtomApplication extends EventEmitter {
       this.on('application:open', () => {
         this.promptForPathToOpen(
           'all',
+          // @ts-ignore legacy compat
           createOpenSettings({ sameWindow: true }),
           getDefaultPath()
         );
@@ -795,6 +801,7 @@ module.exports = class AtomApplication extends EventEmitter {
       this.on('application:open-file', () => {
         this.promptForPathToOpen(
           'file',
+          // @ts-ignore legacy compat
           createOpenSettings({ sameWindow: true }),
           getDefaultPath()
         );
@@ -802,6 +809,7 @@ module.exports = class AtomApplication extends EventEmitter {
       this.on('application:open-folder', () => {
         this.promptForPathToOpen(
           'folder',
+          // @ts-ignore legacy compat
           createOpenSettings({ sameWindow: true }),
           getDefaultPath()
         );
@@ -865,6 +873,7 @@ module.exports = class AtomApplication extends EventEmitter {
     });
 
     this.configFile.onDidError(message => {
+      // @ts-ignore legacy compat
       const window = this.focusedWindow() || this.getLastFocusedWindow();
       if (window) {
         window.didFailToReadUserSettings(message);
@@ -942,6 +951,7 @@ module.exports = class AtomApplication extends EventEmitter {
     this.disposable.add(
       ipcHelpers.on(app, 'open-url', (event, urlToOpen) => {
         event.preventDefault();
+        // @ts-ignore legacy compat
         this.openUrl({
           urlToOpen,
           devMode: this.devMode,
@@ -1001,6 +1011,7 @@ module.exports = class AtomApplication extends EventEmitter {
             this.addWindow(this.createWindow(options));
           }
         } else {
+          // @ts-ignore legacy compat
           this.promptForPathToOpen('all', {});
         }
       })
@@ -1030,6 +1041,7 @@ module.exports = class AtomApplication extends EventEmitter {
       ipcHelpers.on(ipcMain, 'open-chosen-folder', (event, defaultPath) => {
         this.promptForPathToOpen(
           'folder',
+          // @ts-ignore legacy compat
           createOpenSettings({ event }),
           defaultPath
         );
@@ -1054,6 +1066,7 @@ module.exports = class AtomApplication extends EventEmitter {
         'run-package-specs',
         (event, packageSpecPath, options = {}) => {
           this.runTests(
+            // @ts-ignore legacy compat
             Object.assign(
               {
                 resourcePath: this.devResourcePath,
@@ -1069,6 +1082,7 @@ module.exports = class AtomApplication extends EventEmitter {
 
     this.disposable.add(
       ipcHelpers.on(ipcMain, 'run-benchmarks', (event, benchmarksPath) => {
+        // @ts-ignore legacy compat
         this.runBenchmarks({
           resourcePath: this.devResourcePath,
           pathsToOpen: [benchmarksPath],
@@ -1103,6 +1117,7 @@ module.exports = class AtomApplication extends EventEmitter {
 
     this.disposable.add(
       ipcHelpers.on(ipcMain, 'pick-folder', (event, responseChannel) => {
+        // @ts-ignore legacy compat
         this.promptForPath('folder', paths =>
           event.sender.send(responseChannel, paths)
         );
@@ -1367,6 +1382,7 @@ module.exports = class AtomApplication extends EventEmitter {
   // Get the dimensions for opening a new window by cascading as appropriate to
   // the platform.
   getDimensionsForNewWindow() {
+    // @ts-ignore legacy compat
     const window = this.focusedWindow() || this.getLastFocusedWindow();
     if (!window || window.isMaximized()) return;
     const dimensions = window.getDimensions();
@@ -1390,15 +1406,25 @@ module.exports = class AtomApplication extends EventEmitter {
   //   :window - {AtomWindow} to open file paths in.
   //   :addToLastWindow - Boolean of whether this should be opened in last focused window.
   openPath({
+    // @ts-ignore legacy compat
     pathToOpen,
+    // @ts-ignore legacy compat
     pidToKillWhenClosed,
+    // @ts-ignore legacy compat
     newWindow,
+    // @ts-ignore legacy compat
     devMode,
+    // @ts-ignore legacy compat
     safeMode,
+    // @ts-ignore legacy compat
     profileStartup,
+    // @ts-ignore legacy compat
     window,
+    // @ts-ignore legacy compat
     clearWindowState,
+    // @ts-ignore legacy compat
     addToLastWindow,
+    // @ts-ignore legacy compat
     env
   } = {}) {
     return this.openPaths({
@@ -1428,18 +1454,31 @@ module.exports = class AtomApplication extends EventEmitter {
   //   :window - {AtomWindow} to open file paths in.
   //   :addToLastWindow - Boolean of whether this should be opened in last focused window.
   async openPaths({
+    // @ts-ignore legacy compat
     pathsToOpen,
+    // @ts-ignore legacy compat
     foldersToOpen,
+    // @ts-ignore legacy compat
     executedFrom,
+    // @ts-ignore legacy compat
     pidToKillWhenClosed,
+    // @ts-ignore legacy compat
     newWindow,
+    // @ts-ignore legacy compat
     devMode,
+    // @ts-ignore legacy compat
     safeMode,
+    // @ts-ignore legacy compat
     windowDimensions,
+    // @ts-ignore legacy compat
     profileStartup,
+    // @ts-ignore legacy compat
     window,
+    // @ts-ignore legacy compat
     clearWindowState,
+    // @ts-ignore legacy compat
     addToLastWindow,
+    // @ts-ignore legacy compat
     env
   } = {}) {
     if (!env) env = process.env;
@@ -2084,6 +2123,7 @@ module.exports = class AtomApplication extends EventEmitter {
         if (err) {
           if (err.code === 'ENOENT' || err.code === 'EACCES') {
             result.exists = false;
+            // @ts-ignore legacy compat
             resolve();
           } else {
             reject(err);
@@ -2094,6 +2134,7 @@ module.exports = class AtomApplication extends EventEmitter {
         result.exists = true;
         result.isFile = st.isFile();
         result.isDirectory = st.isDirectory();
+        // @ts-ignore legacy compat
         resolve();
       });
     });
@@ -2185,6 +2226,7 @@ module.exports = class AtomApplication extends EventEmitter {
     };
 
     // File dialog defaults to project directory of currently active editor
+    // @ts-ignore legacy compat
     if (path) openOptions.defaultPath = path;
     dialog
       .showOpenDialog(parentWindow, openOptions)
@@ -2247,11 +2289,13 @@ class WindowStack {
     this.removeWindow = this.removeWindow.bind(this);
     this.getLastFocusedWindow = this.getLastFocusedWindow.bind(this);
     this.all = this.all.bind(this);
+    // @ts-ignore legacy compat
     this.windows = windows;
   }
 
   addWindow(window) {
     this.removeWindow(window);
+    // @ts-ignore legacy compat
     return this.windows.unshift(window);
   }
 
@@ -2260,8 +2304,10 @@ class WindowStack {
   }
 
   removeWindow(window) {
+    // @ts-ignore legacy compat
     const currentIndex = this.windows.indexOf(window);
     if (currentIndex > -1) {
+      // @ts-ignore legacy compat
       return this.windows.splice(currentIndex, 1);
     }
   }
@@ -2270,10 +2316,12 @@ class WindowStack {
     if (predicate == null) {
       predicate = win => true;
     }
+    // @ts-ignore legacy compat
     return this.windows.find(predicate);
   }
 
   all() {
+    // @ts-ignore legacy compat
     return this.windows;
   }
 }

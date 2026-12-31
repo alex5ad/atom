@@ -17,19 +17,28 @@ class DirectorySearch {
       leadingContextLineCount: options.leadingContextLineCount,
       trailingContextLineCount: options.trailingContextLineCount
     };
+    // @ts-ignore legacy compat
     this.task = new Task(require.resolve('./scan-handler'));
+    // @ts-ignore legacy compat
     this.task.on('scan:result-found', options.didMatch);
+    // @ts-ignore legacy compat
     this.task.on('scan:file-error', options.didError);
+    // @ts-ignore legacy compat
     this.task.on('scan:paths-searched', options.didSearchPaths);
+    // @ts-ignore legacy compat
     this.promise = new Promise((resolve, reject) => {
+      // @ts-ignore legacy compat
       this.task.on('task:cancelled', reject);
+      // @ts-ignore legacy compat
       this.task.start(
         rootPaths,
         regex.source,
         scanHandlerOptions,
         searchOptions,
         () => {
+          // @ts-ignore legacy compat
           this.task.terminate();
+          // @ts-ignore legacy compat
           resolve();
         }
       );
@@ -37,11 +46,13 @@ class DirectorySearch {
   }
 
   then(...args) {
+    // @ts-ignore legacy compat
     return this.promise.then.apply(this.promise, args);
   }
 
   cancel() {
     // This will cause @promise to reject.
+    // @ts-ignore legacy compat
     this.task.cancel();
   }
 }
@@ -97,6 +108,7 @@ module.exports = class DefaultDirectorySearcher {
     const promise = new Promise(function(resolve, reject) {
       directorySearch.then(resolve, function() {
         if (isCancelled) {
+          // @ts-ignore legacy compat
           resolve();
         } else {
           reject(); // eslint-disable-line prefer-promise-reject-errors

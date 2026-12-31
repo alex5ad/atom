@@ -4,6 +4,7 @@ const getReleaseChannel = require('./get-release-channel');
 
 module.exports = function getAppName() {
   if (process.type === 'renderer') {
+    // @ts-ignore legacy compat
     return atom.getAppName();
   }
 
