@@ -46,7 +46,13 @@ let Tooltip = null;
 // })
 // ```
 module.exports = class TooltipManager {
-  constructor({ keymapManager, viewRegistry }) {
+  defaults: any;
+  hoverDefaults: any;
+  keymapManager: any;
+  viewRegistry: any;
+  tooltips: Map<any, any[]>;
+
+  constructor({ keymapManager, viewRegistry }: any) {
     this.defaults = {
       trigger: 'hover',
       container: 'body',

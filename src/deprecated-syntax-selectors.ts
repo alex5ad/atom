@@ -1,3 +1,4 @@
+// @ts-check
 module.exports = new Set([
   'AFDKO',
   'AFKDO',

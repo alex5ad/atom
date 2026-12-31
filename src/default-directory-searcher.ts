@@ -1,3 +1,4 @@
+// @ts-check
 const Task = require('./task');
 
 // Searches local files for lines matching a specified regex. Implements `.then()`

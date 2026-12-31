@@ -10,21 +10,29 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - New/converted modules should use real `.ts` where the runtime loader is wired (main-process bootstrap + compile-cache transpiler).
 
 **Currently in typecheck scope (green baseline):**
+- `src/atom-paths.ts`
 - `src/clipboard.ts`
 - `src/buffered-process.ts`
 - `src/command-installer.ts`
 - `src/command-registry.ts`
 - `src/config-schema.ts`
 - `src/config-file.ts`
+- `src/core-uri-handlers.ts`
 - `src/crash-reporter-start.ts`
+- `src/deprecated-syntax-selectors.ts`
 - `src/deserializer-manager.ts`
+- `src/electron-shims.ts`
 - `src/storage-folder.ts`
 - `src/wasm-text-scan.ts`
 - `src/ipc-helpers.ts`
 - `src/menu-helpers.ts`
 - `src/application-delegate.ts`
+- `src/default-directory-searcher.ts`
 - `src/delegated-listener.ts`
+- `src/file-system-blob-store.ts`
+- `src/get-app-name.ts`
 - `src/get-window-load-settings.ts`
+- `src/get-release-channel.ts`
 - `src/git-repository-provider.ts`
 - `src/grammar-registry.ts`
 - `src/package-manager.ts`

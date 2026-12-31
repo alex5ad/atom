@@ -1,3 +1,4 @@
+// @ts-check
 const fs = require('fs-plus');
 
 // Converts a query string parameter for a line or column number

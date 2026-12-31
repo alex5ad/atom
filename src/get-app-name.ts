@@ -1,3 +1,4 @@
+// @ts-check
 const { app } = require('electron');
 const getReleaseChannel = require('./get-release-channel');
 

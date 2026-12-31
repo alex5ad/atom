@@ -1,5 +1,5 @@
 // @ts-check
-const url = require('url');
+const nodeUrl = require('url');
 const { Emitter, Disposable } = require('event-kit');
 
 // Private: Associates listener functions with URIs from outside the application.
@@ -64,6 +64,12 @@ const { Emitter, Disposable } = require('event-kit');
 // }
 // ```
 module.exports = class URIHandlerRegistry {
+  registrations: Map<string, any>;
+  history: Array<any>;
+  maxHistoryLength: number;
+  _id: number;
+  emitter: any;
+
   constructor(maxHistoryLength = 50) {
     this.registrations = new Map();
     this.history = [];
@@ -94,7 +100,7 @@ module.exports = class URIHandlerRegistry {
   }
 
   async handleURI(uri) {
-    const parsed = url.parse(uri, true);
+    const parsed = nodeUrl.parse(uri, true);
     const { protocol, slashes, auth, port, host } = parsed;
     if (protocol !== 'atom:' || slashes !== true || auth || port) {
       throw new Error(
