@@ -92,27 +92,43 @@ jobs:
         run: |
           node script/build --compress-artifacts
 
+      - name: Create macOS DMG
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find out -maxdepth 2 -name '*.app' -type d | head -n 1 || true)"
+          if [ -n "$APP_PATH" ]; then
+            DMG_NAME="Atom-macOS.dmg"
+            hdiutil create -volname "Atom" -srcfolder "$APP_PATH" -ov -format UDZO "out/$DMG_NAME"
+            echo "Created out/$DMG_NAME"
+          else
+            echo "No .app found; skipping DMG creation"
+          fi
+
       - name: Build (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
           node script/build --create-windows-installer --compress-artifacts
 
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          shopt -s nullglob
+          for f in out/*.deb out/*.rpm out/*.tar.gz out/*.zip out/*.dmg out/*.exe out/*.nupkg out/RELEASES out/*.msi; do
+            cp -v "$f" dist/ || true
+          done
+          # Windows installer may land in out/
+          find out -maxdepth 3 -type f \( -name '*.exe' -o -name '*.nupkg' -o -name '*.zip' -o -name '*.msi' -o -name 'RELEASES' \) -exec cp -vn {} dist/ \; 2>/dev/null || true
+          ls -la dist || true
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: atom-${{ matrix.os }}
-          path: |
-            out/**
-            dist/**
-            *.deb
-            *.rpm
-            *.zip
-            *.tar.gz
-            *.dmg
-            *.exe
-            *.nupkg
-            *.msi
+          path: dist/**
           if-no-files-found: warn
 
   release:
