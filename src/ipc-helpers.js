@@ -1,3 +1,4 @@
+// @ts-check
 const Disposable = require('event-kit').Disposable;
 let ipcRenderer = null;
 let ipcMain = null;
