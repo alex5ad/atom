@@ -1,3 +1,4 @@
+// @ts-check
 module.exports = class TitleBar {
   constructor({ workspace, themes, applicationDelegate }) {
     this.dblclickHandler = this.dblclickHandler.bind(this);

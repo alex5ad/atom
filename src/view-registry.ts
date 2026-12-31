@@ -1,3 +1,4 @@
+// @ts-check
 const Grim = require('grim');
 const { Disposable } = require('event-kit');
 

@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter, CompositeDisposable } = require('event-kit');
 const { flatten } = require('underscore-plus');
 const Model = require('./model');

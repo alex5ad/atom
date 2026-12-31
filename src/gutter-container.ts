@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter } = require('event-kit');
 const Gutter = require('./gutter');
 

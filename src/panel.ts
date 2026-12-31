@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter } = require('event-kit');
 
 // Extended: A container representing a panel on the edges of the editor window.

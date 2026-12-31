@@ -1,3 +1,4 @@
+// @ts-check
 module.exports = class ItemRegistry {
   constructor() {
     this.items = new WeakSet();

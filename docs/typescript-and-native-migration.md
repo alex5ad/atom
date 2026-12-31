@@ -20,6 +20,7 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/core-uri-handlers.ts`
 - `src/crash-reporter-start.ts`
 - `src/deprecated-syntax-selectors.ts`
+- `src/decoration.ts`
 - `src/deserializer-manager.ts`
 - `src/electron-shims.ts`
 - `src/storage-folder.ts`
@@ -49,10 +50,13 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/history-manager.ts`
 - `src/notification-manager.ts`
 - `src/pane.ts`
+- `src/pane-axis.ts`
 - `src/pane-container.ts`
+- `src/panel.ts`
 - `src/panel-container.ts`
 - `src/project.ts`
 - `src/reopen-project-menu-manager.ts`
 - `src/style-manager.ts`
+- `src/title-bar.ts`
 - `src/tooltip-manager.ts`
 - `src/uri-handler-registry.ts`

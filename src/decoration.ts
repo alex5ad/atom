@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter } = require('event-kit');
 
 let idCounter = 0;
