@@ -32,25 +32,28 @@ sedi 's/#include <memory>/#include <cstdint>\n#include <memory>/' \
 
 echo "==> @atom/fuzzy-native: V8/Electron 29 context-aware init (hyphen-safe module name)"
 $PYTHON - <<'PYEOF'
+import re, os
 p = 'node_modules/@atom/fuzzy-native/src/binding.cpp'
-c = open(p).read()
-old = """NODE_MODULE_INIT(/* exports, module, context */) {
-  Matcher::Init(exports);
-}"""
-if old in c:
-    c = c.replace(old, """static void InitContext(v8::Local<v8::Object> exports,
+if os.path.exists(p):
+    c = open(p).read()
+    if 'NODE_MODULE_CONTEXT_AWARE(fuzzy_native' in c:
+        print('fuzzy-native init already patched')
+    else:
+        m = re.search(r'NODE_MODULE_INIT\(/\*[^*]*\*/\)\s*\{\s*([A-Za-z0-9_:]+)\(exports\);\s*\}', c)
+        if m:
+            fn = m.group(1)
+            repl = """static void InitContext(v8::Local<v8::Object> exports,
                         v8::Local<v8::Value> module,
                         v8::Local<v8::Context> context,
                         void* priv) {
-  Matcher::Init(exports);
+  %s(exports);
 }
-NODE_MODULE_CONTEXT_AWARE(fuzzy_native, InitContext)""")
-    open(p, 'w').write(c)
-    print('patched fuzzy-native init')
-elif 'NODE_MODULE_CONTEXT_AWARE(fuzzy_native' in c:
-    print('fuzzy-native init already patched')
-else:
-    print('fuzzy-native init pattern not found (skipped)')
+NODE_MODULE_CONTEXT_AWARE(fuzzy_native, InitContext)""" % fn
+            c = c[:m.start()] + repl + c[m.end():]
+            open(p,'w').write(c)
+            print('patched fuzzy-native init (%s)' % fn)
+        else:
+            print('fuzzy-native init pattern not found (skipped)')
 PYEOF
 
 echo "==> @atom/watcher: replace removed v8::ArrayBuffer::Contents / external-memory New()"
@@ -282,6 +285,32 @@ for root, dirs, files in os.walk('node_modules'):
         if c != orig:
             open(path,'w').write(c)
             print('patched', path)
+PYEOF
+
+echo "==> @atom/fuzzy-native: V8/Electron 29 context-aware init (post-generic patch)"
+$PYTHON - <<'PYEOF'
+import re, os
+p = 'node_modules/@atom/fuzzy-native/src/binding.cpp'
+if os.path.exists(p):
+    c = open(p).read()
+    if 'NODE_MODULE_CONTEXT_AWARE(fuzzy_native' in c:
+        print('fuzzy-native init already patched')
+    else:
+        m = re.search(r'NODE_MODULE_INIT\(/\*[^*]*\*/\)\s*\{\s*([A-Za-z0-9_:]+)\(exports\);\s*\}', c)
+        if m:
+            fn = m.group(1)
+            repl = """static void InitContext(v8::Local<v8::Object> exports,
+                        v8::Local<v8::Value> module,
+                        v8::Local<v8::Context> context,
+                        void* priv) {
+  %s(exports);
+}
+NODE_MODULE_CONTEXT_AWARE(fuzzy_native, InitContext)""" % fn
+            c = c[:m.start()] + repl + c[m.end():]
+            open(p,'w').write(c)
+            print('patched fuzzy-native init (%s)' % fn)
+        else:
+            print('fuzzy-native init pattern not found (skipped)')
 PYEOF
 
 echo "==> Fix NODE_MODULE_INIT module-arg type (V8 Local<Value> -> Local<Object>)"
