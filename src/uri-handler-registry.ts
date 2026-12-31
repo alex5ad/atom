@@ -1,4 +1,5 @@
 // @ts-check
+export {};
 const nodeUrl = require('url');
 const { Emitter, Disposable } = require('event-kit');
 

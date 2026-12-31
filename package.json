@@ -1,7 +1,7 @@
 {
   "name": "atom",
   "productName": "Atom",
-  "version": "1.65.0-dev",
+  "version": "1.61.0",
   "description": "A hackable text editor for the 21st Century.",
   "main": "./src/main-process/main.js",
   "repository": {
@@ -159,6 +159,7 @@
     "spell-check": "git+https://github.com/atom/spell-check.git#df4dfeb",
     "status-bar": "git+https://github.com/atom/status-bar.git#4edfaa8",
     "styleguide": "git+https://github.com/atom/styleguide.git#aa4f682",
+    "sucrase": "^3.35.0",
     "superstring": "npm:@pulsar-edit/superstring@3.2.0",
     "symbols-view": "git+https://github.com/atom/symbols-view.git#36c4dd4",
     "tabs": "git+https://github.com/atom/tabs.git#7653505",
@@ -294,7 +295,6 @@
   "devDependencies": {
     "electron": "^29.0.0",
     "electron-rebuild": "^3.2.9",
-    "sucrase": "^3.35.0",
     "typescript": "^7.1.2"
   }
 }

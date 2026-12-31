@@ -28,6 +28,11 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -38,7 +43,8 @@ jobs:
             libgbm1 xvfb
 
       - name: Install Python setuptools
-        run: python3 -m pip install setuptools --break-system-packages || python3 -m pip install setuptools
+        shell: bash
+        run: python -m pip install --upgrade pip setuptools
 
       - name: Install npm dependencies
         run: npm install --legacy-peer-deps --ignore-scripts
@@ -102,7 +108,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $proc = Start-Process -FilePath "node" -ArgumentList "node_modules/electron/dist/electron.exe","src/main-process/main.js","--dev" -PassThru -RedirectStandardOutput "$env:TEMP\atom-smoke.log" -RedirectStandardError "$env:TEMP\atom-smoke.err.log"
+          $proc = Start-Process -FilePath "node_modules\electron\dist\electron.exe" -ArgumentList ".","--dev","--resource-path","$PWD" -PassThru -RedirectStandardOutput "$env:TEMP\atom-smoke.log" -RedirectStandardError "$env:TEMP\atom-smoke.err.log"
           Start-Sleep -Seconds 25
           if ($proc.HasExited) {
             Write-Host "Atom exited early"
@@ -139,6 +145,11 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
@@ -148,7 +159,8 @@ jobs:
             libgbm1 xvfb
 
       - name: Install Python setuptools
-        run: python3 -m pip install setuptools --break-system-packages || python3 -m pip install setuptools
+        shell: bash
+        run: python -m pip install --upgrade pip setuptools
 
       - name: Install npm dependencies
         run: npm install --legacy-peer-deps --ignore-scripts

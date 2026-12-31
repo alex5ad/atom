@@ -5,6 +5,17 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# Cross-platform helpers (Linux/macOS/Windows Git Bash)
+PYTHON=python3
+command -v python3 >/dev/null 2>&1 || PYTHON=python
+sedi() {
+  if sed --version >/dev/null 2>&1; then
+    sedi "$@"
+  else
+    sedi '' "$@"
+  fi
+}
+
 echo "==> Upgrading nan to 2.30.0 (V8 10+ support)"
 if [ -d node_modules/nan ]; then
   npm install nan@2.30.0 --legacy-peer-deps --ignore-scripts --no-save > /dev/null 2>&1 || true
@@ -16,11 +27,11 @@ for d in $(find node_modules -path "*/node_modules/nan/package.json" 2>/dev/null
 done
 
 echo "==> @atom/fuzzy-native: add <cstdint>"
-sed -i 's/#include <memory>/#include <cstdint>\n#include <memory>/' \
+sedi 's/#include <memory>/#include <cstdint>\n#include <memory>/' \
   node_modules/@atom/fuzzy-native/src/MatcherBase.h
 
 echo "==> @atom/watcher: replace removed v8::ArrayBuffer::Contents / external-memory New()"
-python3 - <<'PYEOF'
+$PYTHON - <<'PYEOF'
 p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
 c = open(p).read()
 if 'do not delete' not in c:
@@ -39,11 +50,11 @@ PYEOF
 
 echo "==> superstring: <cstdint> + V8 BackingStore / GetCreationContext (legacy layout only)"
 if [ -f node_modules/superstring/src/core/regex.h ]; then
-  sed -i 's/#include "optional.h"/#include <cstdint>\n#include "optional.h"/' \
+  sedi 's/#include "optional.h"/#include <cstdint>\n#include "optional.h"/' \
     node_modules/superstring/src/core/regex.h || true
 fi
 if [ -f node_modules/superstring/src/bindings/text-buffer-wrapper.cc ]; then
-  python3 - <<'PYEOF'
+  $PYTHON - <<'PYEOF'
 p = 'node_modules/superstring/src/bindings/text-buffer-wrapper.cc'
 c = open(p).read()
 c = c.replace('buffer->GetContents().Data()', 'buffer->GetBackingStore()->Data()')
@@ -54,7 +65,7 @@ PYEOF
 fi
 
 echo "==> oniguruma: modern C function pointer prototypes"
-python3 - <<'PYEOF'
+$PYTHON - <<'PYEOF'
 p = 'node_modules/oniguruma/deps/onig/st.h'
 c = open(p).read()
 c = c.replace('int (*compare)();', 'int (*compare)(st_data_t, st_data_t);')
@@ -74,7 +85,7 @@ if [ ! -f node_modules/tree-sitter/vendor/tree-sitter/lib/src/lib.c ]; then
   git clone --depth 1 --branch 0.17.1 https://github.com/tree-sitter/tree-sitter.git \
     node_modules/tree-sitter/vendor/tree-sitter
 fi
-python3 - <<'PYEOF'
+$PYTHON - <<'PYEOF'
 p = 'node_modules/tree-sitter/src/conversions.cc'
 c = open(p).read()
 c = c.replace(
@@ -191,7 +202,7 @@ if [ -d node_modules/pathwatcher ] && ! grep -q "node-addon-api" node_modules/pa
 fi
 
 echo "==> Make native modules context-aware for Electron renderer"
-python3 - <<'PYEOF'
+$PYTHON - <<'PYEOF'
 import os, re
 
 for root, dirs, files in os.walk('node_modules'):
@@ -251,7 +262,7 @@ for root, dirs, files in os.walk('node_modules'):
 PYEOF
 
 echo "==> Fix NODE_MODULE_INIT module-arg type (V8 Local<Value> -> Local<Object>)"
-python3 - <<'PYEOF'
+$PYTHON - <<'PYEOF'
 import os, re
 for root,dirs,files in os.walk('node_modules'):
     depth=root.replace('node_modules','').count(os.sep)
@@ -274,7 +285,7 @@ for root,dirs,files in os.walk('node_modules'):
 PYEOF
 
 echo "==> Patch settings-view to use Pulsar package registry (sunset atom.io)"
-python3 - <<'PYEOF'
+$PYTHON - <<'PYEOF'
 import os
 def rep(path, old, new):
     if not os.path.exists(path): return

@@ -1,4 +1,5 @@
 // @ts-check
+export {};
 const _ = require('underscore-plus');
 const { Disposable, CompositeDisposable } = require('event-kit');
 let Tooltip = null;

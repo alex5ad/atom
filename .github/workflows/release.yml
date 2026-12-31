@@ -1,0 +1,124 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  ATOM_JASMINE_REPORTER: list
+  ELECTRON_ENABLE_LOGGING: '1'
+  npm_config_build_from_source: 'true'
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libx11-dev libxkbfile-dev pkg-config libsecret-1-dev \
+            libgtk-3-0 libnss3 libasound2t64 libxtst6 libxss1 \
+            libgbm1 xvfb rpm fakeroot dpkg
+
+      - name: Install Python setuptools
+        shell: bash
+        run: python -m pip install --upgrade pip setuptools
+
+      - name: Install npm dependencies
+        shell: bash
+        run: npm install --legacy-peer-deps --ignore-scripts
+
+      - name: Install Electron binary
+        shell: bash
+        run: node node_modules/electron/install.js
+
+      - name: Patch and rebuild native modules
+        shell: bash
+        run: |
+          chmod +x script/patch-native-modules.sh
+          ./script/patch-native-modules.sh
+
+      - name: Typecheck
+        shell: bash
+        run: npm run typecheck
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          node script/build --create-debian-package --create-rpm-package --compress-artifacts
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          node script/build --compress-artifacts
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node script/build --create-windows-installer --compress-artifacts
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: atom-${{ matrix.os }}
+          path: |
+            out/**
+            dist/**
+            *.deb
+            *.rpm
+            *.zip
+            *.tar.gz
+            *.dmg
+            *.exe
+            *.nupkg
+            *.msi
+          if-no-files-found: warn
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: List artifacts
+        run: find release-artifacts -type f | sort
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            release-artifacts/**/*
