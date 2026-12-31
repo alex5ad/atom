@@ -65,5 +65,19 @@ if (args.resourcePath) {
   }
 }
 
+// Enable .ts require for main-process bootstrap (renderer gets this via compile-cache).
+if (!require('module')._extensions['.ts']) {
+  try {
+    const tsCompiler = require(path.join(resourcePath, 'src', 'typescript'));
+    require('module')._extensions['.ts'] = function (module, filename) {
+      const fs = require('fs');
+      const source = fs.readFileSync(filename, 'utf8');
+      module._compile(tsCompiler.compile(source, filename), filename);
+    };
+  } catch (e) {
+    console.error('Failed to register .ts transpiler:', e);
+  }
+}
+
 const start = require(path.join(resourcePath, 'src', 'main-process', 'start'));
 start(resourcePath, devResourcePath, startTime);

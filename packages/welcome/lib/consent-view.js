@@ -13,7 +13,7 @@ export default class ConsentView {
       <div className="welcome">
         <div className="welcome-container">
           <div className="header">
-            <a title="atom.io" href="https://atom.io/">
+            <a title="Atom" href="https://alex5ad.github.io/atom/">
               <svg
                 class="welcome-logo"
                 width="330px"

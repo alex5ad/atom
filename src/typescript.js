@@ -4,14 +4,13 @@ const _ = require('underscore-plus');
 const crypto = require('crypto');
 const path = require('path');
 
-const defaultOptions = {
-  target: 1,
-  module: 'commonjs',
-  sourceMap: true
-};
-
+let sucrase = null;
 let TypeScriptSimple = null;
 let typescriptVersionDir = null;
+
+const defaultOptions = {
+  transforms: ['typescript']
+};
 
 exports.shouldCompile = function() {
   return true;
@@ -19,7 +18,12 @@ exports.shouldCompile = function() {
 
 exports.getCachePath = function(sourceCode) {
   if (typescriptVersionDir == null) {
-    const version = require('typescript-simple/package.json').version;
+    let version = 'unknown';
+    try {
+      version = require('sucrase/package.json').version;
+    } catch (e) {
+      version = require('typescript-simple/package.json').version;
+    }
     typescriptVersionDir = path.join(
       'ts',
       createVersionAndOptionsDigest(version, defaultOptions)
@@ -36,6 +40,22 @@ exports.getCachePath = function(sourceCode) {
 };
 
 exports.compile = function(sourceCode, filePath) {
+  if (sucrase == null) {
+    try {
+      sucrase = require('sucrase');
+    } catch (e) {
+      sucrase = false;
+    }
+  }
+
+  if (sucrase && sucrase.transform) {
+    const result = sucrase.transform(sourceCode, {
+      transforms: ['typescript'],
+      filePath
+    });
+    return result.code;
+  }
+
   if (!TypeScriptSimple) {
     TypeScriptSimple = require('typescript-simple').TypeScriptSimple;
   }
@@ -44,7 +64,11 @@ exports.compile = function(sourceCode, filePath) {
     filePath = 'file:///' + path.resolve(filePath).replace(/\\/g, '/');
   }
 
-  const options = _.defaults({ filename: filePath }, defaultOptions);
+  const options = _.defaults({ filename: filePath }, {
+    target: 1,
+    module: 'commonjs',
+    sourceMap: true
+  });
   return new TypeScriptSimple(options, false).compile(sourceCode, filePath);
 };
 
