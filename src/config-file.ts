@@ -11,7 +11,15 @@ const asyncQueue = require('async/queue');
 const EVENT_TYPES = new Set(['created', 'modified', 'renamed']);
 
 module.exports = class ConfigFile {
-  static at(path) {
+  static _known: Map<string, any> | undefined;
+  path: string;
+  emitter: any;
+  value: any;
+  reloadCallbacks: Array<(value: any) => void>;
+  requestLoad: any;
+  requestSave: any;
+
+  static at(path: string) {
     if (!this._known) {
       this._known = new Map();
     }
@@ -26,7 +34,7 @@ module.exports = class ConfigFile {
     return created;
   }
 
-  constructor(path) {
+  constructor(path: string) {
     this.path = path;
     this.emitter = new Emitter();
     this.value = {};
@@ -49,22 +57,22 @@ module.exports = class ConfigFile {
       })
     );
 
-    this.requestLoad = _.debounce(() => this.reload(), 200);
+    this.requestLoad = _.debounce(() => (this as any).reload(), 200);
     this.requestSave = _.debounce(data => writeQueue.push(data), 200);
   }
 
-  get() {
+  get(): any {
     return this.value;
   }
 
-  update(value) {
-    return new Promise(resolve => {
+  update(value: any): Promise<any> {
+    return new Promise<any>(resolve => {
       this.requestSave(value);
       this.reloadCallbacks.push(resolve);
     });
   }
 
-  async watch(callback) {
+  async watch(callback?: () => void): Promise<any> {
     if (!fs.existsSync(this.path)) {
       fs.makeTreeSync(Path.dirname(this.path));
       CSON.writeFileSync(this.path, {}, { flag: 'wx' });
@@ -102,8 +110,8 @@ module.exports = class ConfigFile {
     return this.emitter.on('did-error', callback);
   }
 
-  reload() {
-    return new Promise(resolve => {
+  reload(): void {
+    return new Promise<any>(resolve => {
       CSON.readFile(this.path, (error, data) => {
         if (error) {
           this.emitter.emit(

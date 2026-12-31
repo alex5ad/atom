@@ -18,6 +18,7 @@
     "src/storage-folder.ts",
     "src/wasm-text-scan.ts",
     "src/ipc-helpers.ts",
+    "src/menu-helpers.ts",
     "src/application-delegate.ts",
     "src/get-window-load-settings.ts",
     "src/package-manager.ts",
