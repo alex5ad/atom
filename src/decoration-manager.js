@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter } = require('event-kit');
 const Decoration = require('./decoration');
 const LayerDecoration = require('./layer-decoration');

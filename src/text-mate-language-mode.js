@@ -1,3 +1,4 @@
+// @ts-check
 const _ = require('underscore-plus');
 const { CompositeDisposable, Emitter } = require('event-kit');
 const { Point, Range } = require('text-buffer');
