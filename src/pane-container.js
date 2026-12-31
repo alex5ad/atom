@@ -1,3 +1,4 @@
+// @ts-check
 const { find } = require('underscore-plus');
 const { Emitter, CompositeDisposable } = require('event-kit');
 const Pane = require('./pane');

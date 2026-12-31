@@ -31,7 +31,13 @@
     "src/main-process/start.js",
     "src/main-process/win-powershell.js",
     "src/main-process/win-shell.js",
+    "src/history-manager.js",
     "src/notification-manager.js",
+    "src/pane.js",
+    "src/pane-container.js",
+    "src/panel-container.js",
+    "src/project.js",
+    "src/reopen-project-menu-manager.js",
     "src/style-manager.js",
     "src/uri-handler-registry.js"
   ],

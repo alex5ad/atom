@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter, CompositeDisposable } = require('event-kit');
 
 // Extended: History manager for remembering which projects have been opened.

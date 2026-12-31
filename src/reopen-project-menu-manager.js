@@ -1,3 +1,4 @@
+// @ts-check
 const { CompositeDisposable } = require('event-kit');
 const path = require('path');
 
