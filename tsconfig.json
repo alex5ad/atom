@@ -20,7 +20,8 @@
     "src/main-process/application-menu.js",
     "src/main-process/atom-application.js",
     "src/main-process/atom-window.js",
-    "src/main-process/auto-update-manager.js"
+    "src/main-process/auto-update-manager.js",
+    "src/main-process/start.js"
   ],
   "exclude": [
     "node_modules",

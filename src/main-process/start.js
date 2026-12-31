@@ -1,3 +1,4 @@
+// @ts-check
 const { app } = require('electron');
 const nslog = require('nslog');
 const path = require('path');

@@ -1,3 +1,4 @@
+// @ts-check
 const _ = require('underscore-plus');
 
 const ItemSpecificities = new WeakMap();

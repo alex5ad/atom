@@ -1,3 +1,4 @@
+// @ts-check
 const Module = require('module');
 const path = require('path');
 const crypto = require('crypto');
