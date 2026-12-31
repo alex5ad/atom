@@ -244,7 +244,9 @@ for root, dirs, files in os.walk('node_modules'):
             continue
         orig = c
         c = re.sub(r'\n\s*#if NODE_MAJOR_VERSION >= 10\s*\n\s*#else\s*\n\s*NODE_MODULE_CONTEXT_AWARE\([^)]+\)\s*\n\s*#endif\s*', '', c)
-        c = re.sub(r'\n\s*NAN_MODULE_WORKER_ENABLED\([^)]+\)\s*', '', c)
+        c = re.sub(r'\n\s*NAN_MODULE_WORKER_ENABLED\([^)]+\)[ \t]*', '', c)
+        # Clean empty if/else NODE_MODULE block left after removing NAN_MODULE_WORKER_ENABLED
+        c = re.sub(r'\n\s*#if\s+NODE_MAJOR_VERSION\s*>=\s*10\s*\n+\s*#else\s*\n(\s*NODE_MODULE\([^)]+\)\s*\n)\s*#endif[ \t]*', r'\n\1', c)
         # Upgrade any existing 3-arg _context_aware_init to 4-arg (Electron 29 / Node 20)
         c = c.replace(
             '''static void _context_aware_init(v8::Local<v8::Object> exports,
@@ -263,7 +265,7 @@ for root, dirs, files in os.walk('node_modules'):
                         v8::Local<v8::Context> context,
                         void* priv) {''')
         if '_context_aware_init' in c:
-            c = re.sub(r'\n\s*NODE_MODULE_CONTEXT_AWARE\((\w+),\s*(?!_context_aware_init)(\w+)\)\s*', '', c)
+            c = re.sub(r'\n\s*NODE_MODULE_CONTEXT_AWARE\((\w+),\s*(?!_context_aware_init)(\w+)\)[ \t]*', '', c)
         m = re.search(r'NAN_MODULE_INIT\((\w+)\)', c)
         if m and '_context_aware_init' not in c:
             initfn = m.group(1)
@@ -272,6 +274,19 @@ for root, dirs, files in os.walk('node_modules'):
                 modname = m2.group(1)
                 c = re.sub(r'\n\s*NODE_MODULE_CONTEXT_AWARE\(' + re.escape(modname) + r',\s*' + re.escape(initfn) + r'\)\s*', '', c)
                 c = c.rstrip() + "\n\nstatic void _context_aware_init(v8::Local<v8::Object> exports,\n                                v8::Local<v8::Value> module,\n                                v8::Local<v8::Context> context,\n                                void* priv) {\n  " + initfn + "(exports);\n}\n\nNODE_MODULE_CONTEXT_AWARE(" + modname + ", _context_aware_init)\n"
+        # NAN_MODULE_INIT exists but only old NODE_MODULE remains (no CONTEXT_AWARE) -> make context-aware
+        m = re.search(r'NAN_MODULE_INIT\((\w+)\)', c)
+        if m and '_context_aware_init' not in c and 'NODE_MODULE_CONTEXT_AWARE(' not in c:
+            initfn = m.group(1)
+            m3 = re.search(r'^NODE_MODULE\((\w+),\s*(\w+)\)\s*$', c, re.M)
+            if m3 and m3.group(2) == initfn:
+                modname = m3.group(1)
+                ns = ''
+                mns = re.search(r'namespace\s+(\w+)\s*\{[\s\S]*?' + re.escape(initfn), c)
+                if mns:
+                    ns = mns.group(1) + '::'
+                c = c.replace(m3.group(0), '')
+                c = c.rstrip() + "\n\nstatic void _context_aware_init(v8::Local<v8::Object> exports,\n                                v8::Local<v8::Value> module,\n                                v8::Local<v8::Context> context,\n                                void* priv) {\n  " + ns + initfn + "(exports);\n}\n\nNODE_MODULE_CONTEXT_AWARE(" + modname + ", _context_aware_init)\n"
         if 'NAN_MODULE_INIT' not in c and 'NODE_MODULE_INIT(' not in c:
             m = re.search(r'^NODE_MODULE\((\w+),\s*(\w+)\)\s*$', c, re.M)
             if m:
