@@ -6,7 +6,17 @@ const path = require('path');
 const fs = require('fs-plus');
 const sourceMapSupport = require('@atom/source-map-support');
 
-const PackageTranspilationRegistry = require('./package-transpilation-registry');
+let PackageTranspilationRegistry;
+try {
+  PackageTranspilationRegistry = require('./package-transpilation-registry');
+} catch (error) {
+  if (error && error.code === 'MODULE_NOT_FOUND') {
+    try { require('sucrase/register/ts'); } catch (_) {}
+    PackageTranspilationRegistry = require('./package-transpilation-registry');
+  } else {
+    throw error;
+  }
+}
 let CSON = null;
 
 const packageTranspilationRegistry = new PackageTranspilationRegistry();
