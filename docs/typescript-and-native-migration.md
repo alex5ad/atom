@@ -58,6 +58,7 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/panel.ts`
 - `src/panel-container.ts`
 - `src/project.ts`
+- `src/reopen-project-list-view.ts`
 - `src/reopen-project-menu-manager.ts`
 - `src/style-manager.ts`
 - `src/title-bar.ts`

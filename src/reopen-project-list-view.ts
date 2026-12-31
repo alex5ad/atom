@@ -1,3 +1,4 @@
+// @ts-check
 const SelectListView = require('atom-select-list');
 
 module.exports = class ReopenProjectListView {

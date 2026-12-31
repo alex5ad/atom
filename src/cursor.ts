@@ -1,3 +1,4 @@
+// @ts-check
 const { Point, Range } = require('text-buffer');
 const { Emitter } = require('event-kit');
 const _ = require('underscore-plus');

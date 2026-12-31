@@ -1,3 +1,4 @@
+// @ts-check
 'use strict';
 // This file is required by compile-cache, which is required directly from
 // apm, so it can only use the subset of newer JavaScript features that apm's
