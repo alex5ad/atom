@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # apm wrapper that redirects to Pulsar's package registry.
-# Used by Atom source/dev builds so package install/search works after Atom sunset.
+# Used by Atom source/dev builds so package install/search works with the Pulsar registry.
 
 set -e
 

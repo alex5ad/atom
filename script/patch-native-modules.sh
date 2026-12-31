@@ -37,10 +37,13 @@ else:
     print('watcher already patched')
 PYEOF
 
-echo "==> superstring: <cstdint> + V8 BackingStore / GetCreationContext"
-sed -i 's/#include "optional.h"/#include <cstdint>\n#include "optional.h"/' \
-  node_modules/superstring/src/core/regex.h
-python3 - <<'PYEOF'
+echo "==> superstring: <cstdint> + V8 BackingStore / GetCreationContext (legacy layout only)"
+if [ -f node_modules/superstring/src/core/regex.h ]; then
+  sed -i 's/#include "optional.h"/#include <cstdint>\n#include "optional.h"/' \
+    node_modules/superstring/src/core/regex.h || true
+fi
+if [ -f node_modules/superstring/src/bindings/text-buffer-wrapper.cc ]; then
+  python3 - <<'PYEOF'
 p = 'node_modules/superstring/src/bindings/text-buffer-wrapper.cc'
 c = open(p).read()
 c = c.replace('buffer->GetContents().Data()', 'buffer->GetBackingStore()->Data()')
@@ -48,6 +51,7 @@ c = c.replace('positions_buffer->GetContents().Data()', 'positions_buffer->GetBa
 c = c.replace('callback->CreationContext()->Global()', 'callback->GetCreationContext().ToLocalChecked()->Global()')
 open(p, 'w').write(c)
 PYEOF
+fi
 
 echo "==> oniguruma: modern C function pointer prototypes"
 python3 - <<'PYEOF'
@@ -267,6 +271,30 @@ for root,dirs,files in os.walk('node_modules'):
             new=c[:m.start()] + "NODE_MODULE_INIT(/* exports, module, context */) {\n  " + fn_name + "(exports, module.As<v8::Object>());\n}" + c[m.end():]
             open(path,'w').write(new)
             print('fixed', path)
+PYEOF
+
+echo "==> Patch settings-view to use Pulsar package registry (sunset atom.io)"
+python3 - <<'PYEOF'
+import os
+def rep(path, old, new):
+    if not os.path.exists(path): return
+    s=open(path).read()
+    if old in s:
+        open(path,'w').write(s.replace(old,new))
+        print('patched', path)
+p='node_modules/settings-view/lib/atom-io-client.coffee'
+rep(p, "https://atom.io/api/", "https://api.pulsar-edit.dev/api/")
+p='node_modules/settings-view/lib/package-manager.coffee'
+for a,b in [("http://atom.io","http://api.pulsar-edit.dev"),("https://atom.io","https://api.pulsar-edit.dev")]:
+    rep(p,a,b)
+p='node_modules/settings-view/lib/install-panel.js'
+for a,b in [("https://atom.io/packages","https://web.pulsar-edit.dev/packages"),("https://atom.io/themes","https://web.pulsar-edit.dev/themes"),(">atom.io<",">web.pulsar-edit.dev<")]:
+    rep(p,a,b)
+p='node_modules/settings-view/lib/package-card.js'
+for a,b in [("https://atom.io/users/${owner}","https://web.pulsar-edit.dev/users/${owner}"),("https://atom.io/${packageType}/${this.pack.name}","https://web.pulsar-edit.dev/packages/${this.pack.name}")]:
+    rep(p,a,b)
+p='node_modules/settings-view/lib/package-detail-view.js'
+rep(p, "https://atom.io/packages/${this.pack.name}", "https://web.pulsar-edit.dev/packages/${this.pack.name}")
 PYEOF
 
 echo "==> Rebuilding native modules for Electron 29"

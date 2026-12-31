@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  ATOM_JASMINE_REPORTER: list
+  ELECTRON_ENABLE_LOGGING: '1'
+  npm_config_build_from_source: 'true'
+
+jobs:
+  build-and-smoke:
+    name: Build + smoke (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libx11-dev libxkbfile-dev pkg-config libsecret-1-dev \
+            libgtk-3-0 libnss3 libasound2t64 libxtst6 libxss1 \
+            libgbm1 xvfb
+
+      - name: Install Python setuptools
+        run: python3 -m pip install setuptools --break-system-packages || python3 -m pip install setuptools
+
+      - name: Install npm dependencies
+        run: npm install --legacy-peer-deps --ignore-scripts
+
+      - name: Install Electron binary
+        run: node node_modules/electron/install.js
+
+      - name: Patch and rebuild native modules
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          chmod +x script/patch-native-modules.sh
+          ./script/patch-native-modules.sh
+
+      - name: Patch and rebuild native modules (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          chmod +x script/patch-native-modules.sh
+          ./script/patch-native-modules.sh
+
+      - name: Smoke launch (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f /tmp/atom-*.sock ~/.atom/.atom-socket-secret-* 2>/dev/null || true
+          xvfb-run --auto-servernum bash -lc '
+            ./atom.sh --dev --no-sandbox > /tmp/atom-smoke.log 2>&1 & pid=$!
+            sleep 25
+            if kill -0 $pid 2>/dev/null; then
+              echo "Atom stayed up for smoke window"
+              kill $pid || true
+            else
+              echo "Atom exited early"
+              tail -200 /tmp/atom-smoke.log || true
+              exit 1
+            fi
+          '
+
+      - name: Smoke launch (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./atom.sh --dev > /tmp/atom-smoke.log 2>&1 & pid=$!
+          sleep 25
+          if kill -0 $pid 2>/dev/null; then
+            echo "Atom stayed up for smoke window"
+            kill $pid || true
+          else
+            echo "Atom exited early"
+            tail -200 /tmp/atom-smoke.log || true
+            exit 1
+          fi
+
+      - name: Smoke launch (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath "node" -ArgumentList "node_modules/electron/dist/electron.exe","src/main-process/main.js","--dev" -PassThru -RedirectStandardOutput "$env:TEMP\atom-smoke.log" -RedirectStandardError "$env:TEMP\atom-smoke.err.log"
+          Start-Sleep -Seconds 25
+          if ($proc.HasExited) {
+            Write-Host "Atom exited early"
+            Get-Content "$env:TEMP\atom-smoke.log" -Tail 200 -ErrorAction SilentlyContinue
+            Get-Content "$env:TEMP\atom-smoke.err.log" -Tail 200 -ErrorAction SilentlyContinue
+            exit 1
+          } else {
+            Write-Host "Atom stayed up for smoke window"
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs-${{ matrix.os }}
+          path: |
+            /tmp/atom-smoke.log
+            /tmp/atom_pulsar_tb.log
+            ${{ runner.temp }}/atom-smoke.log
+            ${{ runner.temp }}/atom-smoke.err.log
+          if-no-files-found: ignore
+
+  test-linux:
+    name: Spec tests (Linux)
+    runs-on: ubuntu-latest
+    needs: build-and-smoke
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libx11-dev libxkbfile-dev pkg-config libsecret-1-dev \
+            libgtk-3-0 libnss3 libasound2t64 libxtst6 libxss1 \
+            libgbm1 xvfb
+
+      - name: Install Python setuptools
+        run: python3 -m pip install setuptools --break-system-packages || python3 -m pip install setuptools
+
+      - name: Install npm dependencies
+        run: npm install --legacy-peer-deps --ignore-scripts
+
+      - name: Install Electron binary
+        run: node node_modules/electron/install.js
+
+      - name: Patch and rebuild native modules
+        shell: bash
+        run: |
+          chmod +x script/patch-native-modules.sh
+          ./script/patch-native-modules.sh
+
+      - name: Run tests (Linux)
+        shell: bash
+        run: xvfb-run --auto-servernum node script/test

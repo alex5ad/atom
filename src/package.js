@@ -889,17 +889,18 @@ module.exports = class Package {
       }
     } else if (this.mainModuleRequired) {
       return this.mainModule;
-    } else if (!this.isCompatible()) {
-      const nativeModuleNames = this.incompatibleModules
-        .map(m => m.name)
-        .join(', ');
-      console.warn(dedent`
-        Failed to require the main module of '${
-          this.name
-        }' because it requires one or more incompatible native modules (${nativeModuleNames}).
-        Run \`apm rebuild\` in the package directory and restart Atom to resolve.\
-      `);
     } else {
+      if (!this.isCompatible()) {
+        const nativeModuleNames = (this.incompatibleModules || [])
+          .map(m => m.name)
+          .join(', ');
+        console.warn(dedent`
+          Package '${
+            this.name
+          }' reports incompatible native modules (${nativeModuleNames}) for this Atom version.
+          Attempting to load it anyway.\
+        `);
+      }
       const mainModulePath = this.getMainModulePath();
       if (fs.isFileSync(mainModulePath)) {
         this.mainModuleRequired = true;

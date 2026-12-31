@@ -36,7 +36,7 @@ export default class WelcomeView {
       <div className="welcome">
         <div className="welcome-container">
           <header className="welcome-header">
-            <a href="https://atom.io/">
+            <a href="https://atom.github.io/">
               <svg
                 className="welcome-logo"
                 width="330px"
@@ -88,7 +88,7 @@ export default class WelcomeView {
                 </g>
               </svg>
               <h1 className="welcome-title">
-                A hackable text editor for the 21<sup>st</sup> Century
+                Hackable, once again.
               </h1>
             </a>
           </header>
@@ -99,7 +99,7 @@ export default class WelcomeView {
               <li>
                 The{' '}
                 <a
-                  href="https://www.atom.io/docs"
+                  href="https://atom.github.io/docs"
                   dataset={{ event: 'atom-docs' }}
                 >
                   Atom docs
@@ -141,8 +141,8 @@ export default class WelcomeView {
           </section>
 
           <footer className="welcome-footer">
-            <a href="https://atom.io/" dataset={{ event: 'footer-atom-io' }}>
-              atom.io
+            <a href="https://atom.github.io/" dataset={{ event: 'footer-atom-io' }}>
+              atom.github.io
             </a>{' '}
             <span className="text-subtle">×</span>{' '}
             <a
