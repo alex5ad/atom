@@ -30,6 +30,29 @@ echo "==> @atom/fuzzy-native: add <cstdint>"
 sedi 's/#include <memory>/#include <cstdint>\n#include <memory>/' \
   node_modules/@atom/fuzzy-native/src/MatcherBase.h
 
+echo "==> @atom/fuzzy-native: V8/Electron 29 context-aware init (hyphen-safe module name)"
+$PYTHON - <<'PYEOF'
+p = 'node_modules/@atom/fuzzy-native/src/binding.cpp'
+c = open(p).read()
+old = """NODE_MODULE_INIT(/* exports, module, context */) {
+  Matcher::Init(exports);
+}"""
+if old in c:
+    c = c.replace(old, """static void InitContext(v8::Local<v8::Object> exports,
+                        v8::Local<v8::Value> module,
+                        v8::Local<v8::Context> context,
+                        void* priv) {
+  Matcher::Init(exports);
+}
+NODE_MODULE_CONTEXT_AWARE(fuzzy_native, InitContext)""")
+    open(p, 'w').write(c)
+    print('patched fuzzy-native init')
+elif 'NODE_MODULE_CONTEXT_AWARE(fuzzy_native' in c:
+    print('fuzzy-native init already patched')
+else:
+    print('fuzzy-native init pattern not found (skipped)')
+PYEOF
+
 echo "==> @atom/watcher: replace removed v8::ArrayBuffer::Contents / external-memory New()"
 $PYTHON - <<'PYEOF'
 p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
