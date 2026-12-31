@@ -51,7 +51,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
 
     autoUpdater.on('error', (event, message) => {
       this.setState(ErrorState, message);
-      this.emitWindowEvent('update-error');
+      this.emitWindowEvent('update-error', undefined);
       console.error(`Error Downloading Update: ${message}`);
     });
 
@@ -59,12 +59,12 @@ module.exports = class AutoUpdateManager extends EventEmitter {
 
     autoUpdater.on('checking-for-update', () => {
       this.setState(CheckingState);
-      this.emitWindowEvent('checking-for-update');
+      this.emitWindowEvent('checking-for-update', undefined);
     });
 
     autoUpdater.on('update-not-available', () => {
       this.setState(NoUpdateAvailableState);
-      this.emitWindowEvent('update-not-available');
+      this.emitWindowEvent('update-not-available', undefined);
     });
 
     autoUpdater.on('update-available', () => {
@@ -73,7 +73,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
       // once the update download is complete. This mismatch between the electron
       // autoUpdater events is unfortunate but in the interest of not changing the
       // one existing event handled by applicationDelegate
-      this.emitWindowEvent('did-begin-downloading-update');
+      this.emitWindowEvent('did-begin-downloading-update', undefined);
       this.emit('did-begin-download');
     });
 
@@ -114,7 +114,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
     });
   }
 
-  emitWindowEvent(eventName, payload) {
+  emitWindowEvent(eventName, payload = undefined) {
     for (let atomWindow of this.getWindows()) {
       atomWindow.sendMessage(eventName, payload);
     }
@@ -174,8 +174,7 @@ module.exports = class AutoUpdateManager extends EventEmitter {
 
   /**
    * Checks for updates.
-   * @param {Object?} options - Options.
-   * @param {boolean?} options.hidePopups - Whether to hide popups.
+   * @param {{hidePopups?: boolean}} [options] - Options.
    */
   check({ hidePopups } = {}) {
     if (!hidePopups) {

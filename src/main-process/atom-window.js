@@ -121,7 +121,7 @@ module.exports = class AtomWindow extends EventEmitter {
 
     this.handleEvents();
 
-    this.loadSettings = Object.assign({}, settings);
+    this.loadSettings = /** @type {any} */ (Object.assign({}, settings));
     this.loadSettings.appVersion = app.getVersion();
     this.loadSettings.appName = getAppName();
     this.loadSettings.resourcePath = this.resourcePath;
@@ -136,7 +136,7 @@ module.exports = class AtomWindow extends EventEmitter {
     this.loadSettings.hasOpenFiles = locationsToOpen.some(
       location => location.pathToOpen && !location.isDirectory
     );
-    this.loadSettings.initialProjectRoots = this.projectRoots;
+    /** @type {any} */ (this.loadSettings).initialProjectRoots = this.projectRoots;
 
     StartupTime.addMarker('main-process:atom-window:end');
 
@@ -167,7 +167,7 @@ module.exports = class AtomWindow extends EventEmitter {
     this.browserWindow.on('window:loaded', () => {
       this.disableZoom();
       this.emit('window:loaded');
-      this.resolveLoadedPromise();
+      this.resolveLoadedPromise(undefined);
     });
 
     this.browserWindow.on('window:locations-opened', () => {
@@ -544,7 +544,7 @@ module.exports = class AtomWindow extends EventEmitter {
   setProjectRoots(projectRootPaths) {
     this.projectRoots = projectRootPaths;
     this.projectRoots.sort();
-    this.loadSettings.initialProjectRoots = this.projectRoots;
+    /** @type {any} */ (this.loadSettings).initialProjectRoots = this.projectRoots;
     return this.atomApplication.saveCurrentWindowOptions();
   }
 
