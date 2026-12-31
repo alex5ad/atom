@@ -1,3 +1,4 @@
+// @ts-check
 const { Emitter, CompositeDisposable } = require('event-kit');
 
 module.exports = class AutoUpdateManager {

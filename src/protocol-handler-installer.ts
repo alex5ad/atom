@@ -1,3 +1,4 @@
+// @ts-check
 const { ipcRenderer } = require('electron');
 
 const SETTING = 'core.uriHandlerRegistration';

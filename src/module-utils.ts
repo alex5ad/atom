@@ -1,3 +1,4 @@
+// @ts-check
 // a require function with both ES5 and ES6 default export support
 function requireModule(path) {
   const modul = require(path);

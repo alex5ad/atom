@@ -24,6 +24,7 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/decoration.ts`
 - `src/deserializer-manager.ts`
 - `src/electron-shims.ts`
+- `src/state-store.ts`
 - `src/storage-folder.ts`
 - `src/wasm-text-scan.ts`
 - `src/ipc-helpers.ts`
@@ -49,6 +50,7 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/main-process/win-powershell.ts`
 - `src/main-process/win-shell.ts`
 - `src/history-manager.ts`
+- `src/notification.ts`
 - `src/notification-manager.ts`
 - `src/pane.ts`
 - `src/pane-axis.ts`

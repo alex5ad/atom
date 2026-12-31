@@ -1,3 +1,4 @@
+// @ts-check
 // UTILS
 
 function splitArray(arr, predicate) {
