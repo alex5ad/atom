@@ -36,7 +36,7 @@ export default class WelcomeView {
       <div className="welcome">
         <div className="welcome-container">
           <header className="welcome-header">
-            <a href="https://atom.github.io/">
+            <a href="https://alex5ad.github.io/atom/">
               <svg
                 className="welcome-logo"
                 width="330px"
@@ -99,7 +99,7 @@ export default class WelcomeView {
               <li>
                 The{' '}
                 <a
-                  href="https://atom.github.io/docs"
+                  href="https://alex5ad.github.io/atom/docs.html"
                   dataset={{ event: 'atom-docs' }}
                 >
                   Atom docs
@@ -141,7 +141,7 @@ export default class WelcomeView {
           </section>
 
           <footer className="welcome-footer">
-            <a href="https://atom.github.io/" dataset={{ event: 'footer-atom-io' }}>
+            <a href="https://alex5ad.github.io/atom/" dataset={{ event: 'footer-atom-io' }}>
               atom.github.io
             </a>{' '}
             <span className="text-subtle">×</span>{' '}
