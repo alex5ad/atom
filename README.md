@@ -1,24 +1,23 @@
 # Atom
 
-[![Build status](https://dev.azure.com/github/Atom/_apis/build/status/Atom%20Production%20Branches?branchName=master)](https://dev.azure.com/github/Atom/_build/latest?definitionId=32&branchName=master)
+**Hackable, once again.**
 
 Atom is a hackable text editor for the 21st century, built on [Electron](https://github.com/electron/electron), and based on everything we love about our favorite editors. We designed it to be deeply customizable, but still approachable using the default configuration.
+
+This fork is a community-maintained revival: modernized for current Electron/Linux, with dead links and sunset-era blockers removed, while keeping Atom’s original look and feel.
 
 ![Atom](https://user-images.githubusercontent.com/378023/49132477-f4b77680-f31f-11e8-8357-ac6491761c6c.png)
 
 ![Atom Screenshot](https://user-images.githubusercontent.com/378023/49132478-f4b77680-f31f-11e8-9e10-e8454d8d9b7e.png)
 
-Visit [the Atom GitHub repository](https://github.com/atom/atom) or the [Pulsar repository](https://github.com/pulsar-edit/pulsar).
-
-Follow [@AtomEditor](https://twitter.com/atomeditor) on Twitter for important
-announcements.
+Visit [this fork](https://github.com/alex5ad/atom) or the [Pulsar project](https://github.com/pulsar-edit/pulsar) for related community work.
 
 This project adheres to the Contributor Covenant [code of conduct](CODE_OF_CONDUCT.md).
-By participating, you are expected to uphold this code. Please report unacceptable behavior to atom@github.com.
+By participating, you are expected to uphold this code.
 
 ## Documentation
 
-Atom's documentation has been archived. See the [Atom GitHub repository](https://github.com/atom/atom) and [Pulsar](https://pulsar-edit.github.io) for current resources.
+See the [repository docs](docs/README.md), [build/run guide](BUILD_AND_RUN.md), and the [community Atom Flight Manual archive](https://flight-manual.atom-editor.cc/) for reference.
 
 ## Installing
 
@@ -27,57 +26,42 @@ Atom's documentation has been archived. See the [Atom GitHub repository](https:/
 
 ### macOS
 
-Download the latest [Atom release](https://github.com/atom/atom/releases/latest).
+Download/build from [this fork](https://github.com/alex5ad/atom) (see [BUILD_AND_RUN.md](BUILD_AND_RUN.md)).
 
-Atom will automatically update when a new release is available.
 
 ### Windows
 
-Download the latest [Atom installer](https://github.com/atom/atom/releases/latest). `AtomSetup.exe` is 32-bit. For 64-bit systems, download `AtomSetup-x64.exe`.
+Use the source build instructions in [BUILD_AND_RUN.md](BUILD_AND_RUN.md) (packaged Windows builds are not yet published for this fork).
 
-Atom will automatically update when a new release is available.
 
-You can also download `atom-windows.zip` (32-bit) or `atom-x64-windows.zip` (64-bit) from the [releases page](https://github.com/atom/atom/releases/latest).
-The `.zip` version will not automatically update.
+### Linux (verified)
 
-Using [Chocolatey](https://chocolatey.org)? Run `cinst Atom` to install the latest version of Atom.
-
-### Linux
-
-Atom is only available for 64-bit Linux systems.
-
-Configure your distribution's package manager to install and update Atom by following the [Linux installation instructions](https://github.com/atom/atom/blob/master/docs/build-instructions/linux.md) in the repository.
-
-#### Archive extraction
-
-An archive is available for people who don't want to install `atom` as root.
-
-This version enables you to install multiple Atom versions in parallel. It has been built on Ubuntu 64-bit,
-but should be compatible with other Linux distributions.
-
-1. Install dependencies (on Ubuntu):
-```sh
-sudo apt install git libasound2 libcurl4 libgbm1 libgcrypt20 libgtk-3-0 libnotify4 libnss3 libglib2.0-bin xdg-utils libx11-xcb1 libxcb-dri3-0 libxss1 libxtst6 libxkbfile1
+```bash
+git clone https://github.com/alex5ad/atom.git
+cd atom
+npm install --legacy-peer-deps --ignore-scripts
+node node_modules/electron/install.js
+./script/patch-native-modules.sh
+./atom.sh
 ```
-2. Download `atom-amd64.tar.gz` from the [Atom releases page](https://github.com/atom/atom/releases/latest).
-3. Run `tar xf atom-amd64.tar.gz` in the directory where you want to extract the Atom folder.
-4. Launch Atom using the installed `atom` command from the newly extracted directory.
 
-The Linux version does not currently automatically update so you will need to
-repeat these steps to upgrade to future releases.
+See [BUILD_AND_RUN.md](BUILD_AND_RUN.md) for details.
 
 ## Building
 
-* [Linux](https://github.com/atom/atom/blob/master/docs/build-instructions/linux.md)
-* [macOS](https://github.com/atom/atom)
-* [Windows](https://github.com/atom/atom)
+* [Linux](docs/build-instructions/linux.md)
+* [macOS](docs/build-instructions/macOS.md)
+* [Windows](docs/build-instructions/windows.md)
+
+See also [BUILD_AND_RUN.md](BUILD_AND_RUN.md) for the current Electron 29 source-build flow.
 
 ## Discussion
 
-* Discuss Atom on [GitHub Discussions](https://github.com/atom/atom/discussions)
+* Discuss this fork on [GitHub Discussions](https://github.com/alex5ad/atom/discussions)
+* Report bugs on [GitHub Issues](https://github.com/alex5ad/atom/issues)
 
 ## License
 
-[MIT](https://github.com/atom/atom/blob/master/LICENSE.md)
+[MIT](LICENSE.md)
 
 When using the Atom or other GitHub logos, be sure to follow the [GitHub logo guidelines](https://github.com/logos).
