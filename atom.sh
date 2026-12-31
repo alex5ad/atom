@@ -120,6 +120,12 @@ if [ $OS == 'Mac' ]; then
     fi
   fi
 
+  # Source checkout fallback (dev/repo mode)
+  REPO_DIR="$(cd "$(dirname "$SCRIPT")" && pwd)"
+  if [ -x "$REPO_DIR/script/run-dev.sh" ] && [ ! -x "/Applications/$ATOM_APP_NAME" ] && [ ! -x "$HOME/Applications/$ATOM_APP_NAME" ]; then
+    exec "$REPO_DIR/script/run-dev.sh" "$@"
+  fi
+
   if [ -z "${ATOM_PATH}" ]; then
     # If ATOM_PATH isn't set, check /Applications and then ~/Applications for Atom.app
     if [ -x "/Applications/$ATOM_APP_NAME" ]; then
@@ -132,6 +138,10 @@ if [ $OS == 'Mac' ]; then
 
       # Exit if Atom can't be found
       if [ ! -x "$ATOM_PATH/$ATOM_APP_NAME" ]; then
+        # Last resort: source checkout
+        if [ -x "$REPO_DIR/script/run-dev.sh" ]; then
+          exec "$REPO_DIR/script/run-dev.sh" "$@"
+        fi
         echo "Cannot locate ${ATOM_APP_NAME}, it is usually located in /Applications. Set the ATOM_PATH environment variable to the directory containing ${ATOM_APP_NAME}."
         exit 1
       fi

@@ -59,6 +59,10 @@ jobs:
         run: |
           cd script && npm install --legacy-peer-deps --ignore-scripts
 
+      - name: Prevent bootstrap clean
+        shell: bash
+        run: node -e "try{require('./script/lib/dependencies-fingerprint').write();console.log('fingerprint written')}catch(e){console.log('skip fingerprint:',e.message)}"
+
       - name: Setup MSVC (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
@@ -69,6 +73,10 @@ jobs:
         run: |
           echo "GYP_MSVS_VERSION=2022" >> $env:GITHUB_ENV
           echo "npm_config_msvs_version=2022" >> $env:GITHUB_ENV
+
+      - name: Bootstrap build dependencies
+        shell: bash
+        run: node script/bootstrap --no-ci
 
       - name: Patch and rebuild native modules
         shell: bash
@@ -84,13 +92,13 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          node script/build --create-debian-package --create-rpm-package --compress-artifacts
+          node script/build --no-bootstrap --create-debian-package --create-rpm-package --compress-artifacts
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          node script/build --compress-artifacts
+          node script/build --no-bootstrap --compress-artifacts
 
       - name: Create macOS DMG
         if: runner.os == 'macOS'
@@ -110,7 +118,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          node script/build --create-windows-installer --compress-artifacts
+          node script/build --no-bootstrap --create-windows-installer --compress-artifacts
 
       - name: Collect artifacts
         shell: bash
