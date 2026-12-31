@@ -25,6 +25,18 @@ for d in $(find node_modules -path "*/node_modules/nan/package.json" 2>/dev/null
   rm -rf "$d"
   cp -r node_modules/nan "$d"
 done
+# Also patch script/node_modules nan if present
+if [ -d script/node_modules ]; then
+  for d in $(find script/node_modules -path "*/node_modules/nan/package.json" 2>/dev/null | xargs -r dirname); do
+    rm -rf "$d"
+    cp -r node_modules/nan "$d"
+  done
+  # ensure top-level script nan too
+  if [ -d script/node_modules/nan ] && [ -d node_modules/nan ]; then
+    rm -rf script/node_modules/nan
+    cp -r node_modules/nan script/node_modules/nan
+  fi
+fi
 
 echo "==> @atom/fuzzy-native: add <cstdint>"
 sedi 's/#include <memory>/#include <cstdint>\n#include <memory>/' \
@@ -97,7 +109,7 @@ for root,dirs,files in os.walk('node_modules'):
     depth=root.replace('node_modules','').count(os.sep)
     if depth>8: continue
     for fn in files:
-        if fn not in ('regex.h','text-buffer-wrapper.cc'): continue
+        if fn not in ('regex.h','text-buffer-wrapper.cc','encoding-conversion.cc'): continue
         path=os.path.join(root,fn)
         if 'superstring' not in path: continue
         try: c=open(path).read()
@@ -114,6 +126,9 @@ for root,dirs,files in os.walk('node_modules'):
             c=c.replace('buffer_data->GetContents().Data()', 'buffer_data->GetBackingStore()->Data()')
             c=c.replace('length = buffer->GetContents().ByteLength()', 'length = buffer->GetBackingStore()->ByteLength()')
             c=c.replace('length = buffer_data->GetContents().ByteLength()', 'length = buffer_data->GetBackingStore()->ByteLength()')
+        if fn=='encoding-conversion.cc':
+            c=c.replace('if (data) iconv_close(data);', 'if (data) iconv_close(reinterpret_cast<iconv_t>(data));')
+            c=c.replace('auto converter = static_cast<iconv_t *>(data);', 'auto converter = reinterpret_cast<iconv_t>(data);')
         if c!=orig:
             open(path,'w').write(c)
             print('patched', path)

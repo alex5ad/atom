@@ -52,6 +52,11 @@ jobs:
       - name: Install Electron binary
         run: node node_modules/electron/install.js
 
+      - name: Install script dependencies
+        shell: bash
+        run: |
+          cd script && npm install --legacy-peer-deps --ignore-scripts
+
       - name: Setup Windows build tools
         if: runner.os == 'Windows'
         shell: pwsh
@@ -173,6 +178,11 @@ jobs:
 
       - name: Install Electron binary
         run: node node_modules/electron/install.js
+
+      - name: Install script dependencies
+        shell: bash
+        run: |
+          cd script && npm install --legacy-peer-deps --ignore-scripts
 
       - name: Patch and rebuild native modules
         shell: bash
