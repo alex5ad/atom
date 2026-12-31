@@ -14,6 +14,7 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/clipboard.ts`
 - `src/buffered-process.ts`
 - `src/command-installer.ts`
+- `src/color.ts`
 - `src/command-registry.ts`
 - `src/config-schema.ts`
 - `src/config-file.ts`

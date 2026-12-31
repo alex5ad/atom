@@ -1,3 +1,4 @@
+// @ts-check
 const isHighSurrogate = charCode => charCode >= 0xd800 && charCode <= 0xdbff;
 
 const isLowSurrogate = charCode => charCode >= 0xdc00 && charCode <= 0xdfff;

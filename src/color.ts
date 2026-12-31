@@ -1,3 +1,4 @@
+// @ts-check
 let ParsedColor = null;
 
 // Essential: A simple color class returned from {Config::get} when the value
