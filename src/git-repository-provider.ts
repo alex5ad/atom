@@ -1,3 +1,4 @@
+// @ts-check
 const fs = require('fs');
 const { Directory } = require('pathwatcher');
 const GitRepository = require('./git-repository');

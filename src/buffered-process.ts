@@ -1,3 +1,4 @@
+// @ts-check
 const _ = require('underscore-plus');
 const ChildProcess = require('child_process');
 const { Emitter } = require('event-kit');

@@ -1,3 +1,4 @@
+// @ts-check
 const _ = require('underscore-plus');
 const Grim = require('grim');
 const CSON = require('season');

@@ -1,3 +1,4 @@
+// @ts-check
 // This is loaded by atom-environment.coffee. See
 // https://github.com/atom/atom/blob/master/docs/atom.schema.json for more information about config
 // schemas.

@@ -11,7 +11,12 @@
     "types": ["node"]
   },
   "files": [
+    "src/types/atom-globals.d.ts",
+    "src/clipboard.ts",
+    "src/buffered-process.ts",
+    "src/command-installer.ts",
     "src/command-registry.ts",
+    "src/config-schema.ts",
     "src/config-file.ts",
     "src/crash-reporter-start.ts",
     "src/deserializer-manager.ts",
@@ -20,7 +25,10 @@
     "src/ipc-helpers.ts",
     "src/menu-helpers.ts",
     "src/application-delegate.ts",
+    "src/delegated-listener.ts",
     "src/get-window-load-settings.ts",
+    "src/git-repository-provider.ts",
+    "src/grammar-registry.ts",
     "src/package-manager.ts",
     "src/main-process/application-menu.ts",
     "src/main-process/atom-application.ts",
@@ -40,6 +48,7 @@
     "src/project.ts",
     "src/reopen-project-menu-manager.ts",
     "src/style-manager.ts",
+    "src/tooltip-manager.ts",
     "src/uri-handler-registry.ts"
   ],
   "exclude": [
