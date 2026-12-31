@@ -1,3 +1,4 @@
+// @ts-check
 'use strict';
 
 const { Emitter, Disposable, CompositeDisposable } = require('event-kit');

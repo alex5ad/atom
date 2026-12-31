@@ -1,3 +1,4 @@
+// @ts-check
 let powershellPath;
 const path = require('path');
 const Spawner = require('./spawner');

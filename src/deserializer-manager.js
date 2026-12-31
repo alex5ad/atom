@@ -1,3 +1,4 @@
+// @ts-check
 const { Disposable } = require('event-kit');
 
 // Extended: Manages the deserializers used for serialized state

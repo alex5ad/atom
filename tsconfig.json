@@ -11,7 +11,11 @@
     "types": ["node"]
   },
   "files": [
+    "src/command-registry.js",
+    "src/config-file.js",
     "src/crash-reporter-start.js",
+    "src/deserializer-manager.js",
+    "src/storage-folder.js",
     "src/wasm-text-scan.js",
     "src/ipc-helpers.js",
     "src/application-delegate.js",
@@ -21,9 +25,14 @@
     "src/main-process/atom-application.js",
     "src/main-process/atom-window.js",
     "src/main-process/auto-update-manager.js",
+    "src/main-process/auto-updater-win32.js",
+    "src/main-process/file-recovery-service.js",
     "src/main-process/parse-command-line.js",
     "src/main-process/start.js",
+    "src/main-process/win-powershell.js",
+    "src/main-process/win-shell.js",
     "src/notification-manager.js",
+    "src/style-manager.js",
     "src/uri-handler-registry.js"
   ],
   "exclude": [

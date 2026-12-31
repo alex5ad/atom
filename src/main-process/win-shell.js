@@ -1,3 +1,4 @@
+// @ts-check
 const Registry = require('winreg');
 const Path = require('path');
 const getAppName = require('../get-app-name');

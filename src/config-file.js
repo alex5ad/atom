@@ -1,3 +1,4 @@
+// @ts-check
 const _ = require('underscore-plus');
 const fs = require('fs-plus');
 const dedent = require('dedent');

@@ -1,3 +1,4 @@
+// @ts-check
 const { dialog } = require('electron');
 const crypto = require('crypto');
 const Path = require('path');

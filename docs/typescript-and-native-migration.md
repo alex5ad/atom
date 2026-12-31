@@ -9,12 +9,17 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - Prefer typed JSDoc for public APIs, config shapes, IPC payloads, and service boundaries.
 
 **Currently in typecheck scope (green baseline):**
+- `src/command-registry.js`
+- `src/config-file.js`
 - `src/crash-reporter-start.js`
+- `src/deserializer-manager.js`
 - `src/ipc-helpers.js`
 - `src/menu-helpers.js`
 - `src/module-cache.js`
 - `src/native-compile-cache.js`
 - `src/notification-manager.js`
+- `src/storage-folder.js`
+- `src/style-manager.js`
 - `src/uri-handler-registry.js`
 - `src/wasm-text-scan.js`
 - `src/application-delegate.js`
@@ -24,8 +29,12 @@ This fork uses a **mixed JS/TS** approach. The goal is to revive Atom as a moder
 - `src/main-process/atom-application.js`
 - `src/main-process/atom-window.js`
 - `src/main-process/auto-update-manager.js`
+- `src/main-process/auto-updater-win32.js`
+- `src/main-process/file-recovery-service.js`
 - `src/main-process/parse-command-line.js`
 - `src/main-process/start.js`
+- `src/main-process/win-powershell.js`
+- `src/main-process/win-shell.js`
 
 ## Next good TS targets
 
