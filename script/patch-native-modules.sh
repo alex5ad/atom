@@ -74,21 +74,34 @@ else:
     print('watcher already patched')
 PYEOF
 
-echo "==> superstring: <cstdint> + V8 BackingStore / GetCreationContext (legacy layout only)"
-if [ -f node_modules/superstring/src/core/regex.h ]; then
-  sedi 's/#include "optional.h"/#include <cstdint>\n#include "optional.h"/' \
-    node_modules/superstring/src/core/regex.h || true
-fi
-if [ -f node_modules/superstring/src/bindings/text-buffer-wrapper.cc ]; then
-  $PYTHON - <<'PYEOF'
-p = 'node_modules/superstring/src/bindings/text-buffer-wrapper.cc'
-c = open(p).read()
-c = c.replace('buffer->GetContents().Data()', 'buffer->GetBackingStore()->Data()')
-c = c.replace('positions_buffer->GetContents().Data()', 'positions_buffer->GetBackingStore()->Data()')
-c = c.replace('callback->CreationContext()->Global()', 'callback->GetCreationContext().ToLocalChecked()->Global()')
-open(p, 'w').write(c)
+echo "==> superstring: <cstdint> + V8 BackingStore (all copies)"
+$PYTHON - <<'PYEOF'
+import os
+for root,dirs,files in os.walk('node_modules'):
+    depth=root.replace('node_modules','').count(os.sep)
+    if depth>8: continue
+    for fn in files:
+        if fn not in ('regex.h','text-buffer-wrapper.cc'): continue
+        path=os.path.join(root,fn)
+        if 'superstring' not in path: continue
+        try: c=open(path).read()
+        except: continue
+        orig=c
+        if fn=='regex.h' and '<cstdint>' not in c:
+            c=c.replace('#include "optional.h"', '#include <cstdint>\n#include "optional.h"',1)
+            if '<cstdint>' not in c:
+                c=c.replace('#include <string>', '#include <cstdint>\n#include <string>',1)
+        if fn=='text-buffer-wrapper.cc':
+            c=c.replace('buffer->GetContents().Data()', 'buffer->GetBackingStore()->Data()')
+            c=c.replace('positions_buffer->GetContents().Data()', 'positions_buffer->GetBackingStore()->Data()')
+            c=c.replace("callback->CreationContext()->Global()", "callback->GetCreationContext().ToLocalChecked()->Global()")
+            c=c.replace('buffer_data->GetContents().Data()', 'buffer_data->GetBackingStore()->Data()')
+            c=c.replace('length = buffer->GetContents().ByteLength()', 'length = buffer->GetBackingStore()->ByteLength()')
+            c=c.replace('length = buffer_data->GetContents().ByteLength()', 'length = buffer_data->GetBackingStore()->ByteLength()')
+        if c!=orig:
+            open(path,'w').write(c)
+            print('patched', path)
 PYEOF
-fi
 
 echo "==> oniguruma: modern C function pointer prototypes"
 $PYTHON - <<'PYEOF'
