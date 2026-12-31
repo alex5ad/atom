@@ -226,7 +226,7 @@ module.exports = class ApplicationMenu {
   //
   // Returns a complete menu configuration object for atom-shell's menu API.
   translateTemplate(template, keystrokesByCommand) {
-    template.forEach(item => {
+    template.forEach((/** @type {any} */ item) => {
       if (item.metadata == null) item.metadata = {};
       if (item.command) {
         const keystrokes = keystrokesByCommand[item.command];

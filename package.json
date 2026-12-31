@@ -274,7 +274,8 @@
   "private": true,
   "scripts": {
     "preinstall": "node -e 'process.exit(0)'",
-    "test": "node script/test"
+    "test": "node script/test",
+    "typecheck": "tsc -p tsconfig.json --pretty false"
   },
   "standard-engine": "./script/node_modules/standard",
   "standard": {

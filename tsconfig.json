@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "files": [
+    "src/application-delegate.js",
+    "src/get-window-load-settings.js",
+    "src/package-manager.js",
+    "src/main-process/application-menu.js",
+    "src/main-process/atom-application.js",
+    "src/main-process/atom-window.js",
+    "src/main-process/auto-update-manager.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "out"
+  ]
+}

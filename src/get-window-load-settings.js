@@ -1,6 +1,7 @@
 // @ts-check
 const { ipcRenderer } = require('electron');
 
+/** @type {any} */
 let windowLoadSettings = null;
 
 module.exports = () => {

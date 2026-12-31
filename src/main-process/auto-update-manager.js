@@ -224,9 +224,9 @@ module.exports = class AutoUpdateManager extends EventEmitter {
 
   /**
    * Gets all windows that have update-related events.
-   * @returns {Array} Array of windows.
+   * @returns {Array<any>} Array of windows.
    */
   getWindows() {
-    return global.atomApplication.getAllWindows();
+    return /** @type {any} */ (global).atomApplication.getAllWindows();
   }
 };

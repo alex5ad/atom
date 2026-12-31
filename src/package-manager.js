@@ -29,6 +29,39 @@ const packageJSON = require('../package.json');
 // Packages can be enabled/disabled via the `core.disabledPackages` config
 // settings and also by calling `enablePackage()/disablePackage()`.
 module.exports = class PackageManager {
+  /** @type {any} */ config;
+  /** @type {any} */ styleManager;
+  /** @type {any} */ notificationManager;
+  /** @type {any} */ keymapManager;
+  /** @type {any} */ commandRegistry;
+  /** @type {any} */ grammarRegistry;
+  /** @type {any} */ deserializerManager;
+  /** @type {any} */ viewRegistry;
+  /** @type {any} */ uriHandlerRegistry;
+  /** @type {any} */ emitter;
+  /** @type {any} */ activationHookEmitter;
+  /** @type {any} */ packageDirPaths;
+  /** @type {any} */ deferredActivationHooks;
+  /** @type {any} */ triggeredActivationHooks;
+  /** @type {any} */ packagesCache;
+  /** @type {any} */ packageDependencies;
+  /** @type {any} */ deprecatedPackages;
+  /** @type {any} */ deprecatedPackageRanges;
+  /** @type {any} */ initialPackagesLoaded;
+  /** @type {any} */ initialPackagesActivated;
+  /** @type {any} */ preloadedPackages;
+  /** @type {any} */ loadedPackages;
+  /** @type {any} */ activePackages;
+  /** @type {any} */ activatingPackages;
+  /** @type {any} */ packageStates;
+  /** @type {any} */ serviceHub;
+  /** @type {any} */ devMode;
+  /** @type {any} */ resourcePath;
+  /** @type {any} */ packageActivators;
+  /** @type {any} */ triggerActivationHookCallbacks;
+  /** @type {any} */ disabledPackagesSubscription;
+  /** @type {any} */ state;
+
   constructor(params) {
     ({
       config: this.config,
@@ -48,12 +81,12 @@ module.exports = class PackageManager {
     this.deferredActivationHooks = [];
     this.triggeredActivationHooks = new Set();
     this.packagesCache =
-      packageJSON._atomPackages != null ? packageJSON._atomPackages : {};
+      /** @type {any} */ (packageJSON)._atomPackages != null ? /** @type {any} */ (packageJSON)._atomPackages : {};
     this.packageDependencies =
-      packageJSON.packageDependencies != null
-        ? packageJSON.packageDependencies
+      /** @type {any} */ (packageJSON).packageDependencies != null
+        ? /** @type {any} */ (packageJSON).packageDependencies
         : {};
-    this.deprecatedPackages = packageJSON._deprecatedPackages || {};
+    this.deprecatedPackages = /** @type {any} */ (packageJSON)._deprecatedPackages || {};
     this.deprecatedPackageRanges = {};
     this.initialPackagesLoaded = false;
     this.initialPackagesActivated = false;
@@ -101,10 +134,10 @@ module.exports = class PackageManager {
     this.preloadedPackages = {};
     this.packageStates = {};
     this.packagesCache =
-      packageJSON._atomPackages != null ? packageJSON._atomPackages : {};
+      /** @type {any} */ (packageJSON)._atomPackages != null ? /** @type {any} */ (packageJSON)._atomPackages : {};
     this.packageDependencies =
-      packageJSON.packageDependencies != null
-        ? packageJSON.packageDependencies
+      /** @type {any} */ (packageJSON).packageDependencies != null
+        ? /** @type {any} */ (packageJSON).packageDependencies
         : {};
     this.triggeredActivationHooks.clear();
     this.activatePromise = null;
