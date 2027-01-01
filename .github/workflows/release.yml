@@ -39,7 +39,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libx11-dev libxkbfile-dev pkg-config libsecret-1-dev \
-            libgtk-3-0 libnss3 libasound2 libxtst6 libxss1 \
+            libgtk-3-0 libnss3 libxtst6 libxss1 \
             libgbm1 xvfb rpm fakeroot dpkg build-essential
 
       - name: Install Python setuptools
