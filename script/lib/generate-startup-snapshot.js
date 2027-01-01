@@ -18,6 +18,18 @@ module.exports = function(packagedAppPath) {
     'remote'
   ]);
   const baseDirPath = path.join(CONFIG.intermediateAppPath, 'static');
+  const appRootPath = path.join(baseDirPath, '..');
+  // electron-link resolves `require('electron')` to the npm package, but the
+  // packaged app must use the Electron runtime's built-in module. Exclude the
+  // npm package so the runtime require (after setGlobals) provides the
+  // built-in instead of a stale copy bundled into the snapshot.
+  const electronModulePath = (() => {
+    try {
+      return require.resolve('electron', { paths: [appRootPath] });
+    } catch (err) {
+      return path.join(appRootPath, 'node_modules', 'electron', 'index.js');
+    }
+  })();
   let processedFiles = 0;
 
   return electronLink({
@@ -56,6 +68,7 @@ module.exports = function(packagedAppPath) {
       );
       return (
         requiredModulePath.endsWith('.node') ||
+        requiredModulePath === electronModulePath ||
         coreModules.has(requiredModulePath) ||
         requiringModuleRelativePath.endsWith(
           path.join('node_modules/xregexp/xregexp-all.js')
@@ -291,6 +304,47 @@ module.exports = function(packagedAppPath) {
     });
     if (minification.error) throw minification.error;
     process.stdout.write('\n');
+
+    // electron-link appends a pre-load of the main module inside the
+    // generateSnapshot function. Executing it under mksnapshot crashes
+    // Electron 29's V8 snapshot serializer (SIGTRAP). Terser inlines the
+    // main module path, so remove the pre-load from the minified script but
+    // keep snapshotResult: every module remains available lazily through
+    // customRequire.definitions.
+    const mainModulePreload =
+      /customRequire\(\s*"[^"]+"\s*\)\s*,\s*\{customRequire:customRequire,setGlobals:/;
+    if (!mainModulePreload.test(minification.code)) {
+      throw new Error(
+        'Could not locate electron-link main-module pre-load in the snapshot script; refusing to build a snapshot that crashes mksnapshot'
+      );
+    }
+    minification.code = minification.code.replace(
+      mainModulePreload,
+      'void 0,{customRequire:customRequire,setGlobals:'
+    );
+    console.log(
+      'Skipping electron-link main-module pre-load in the snapshot script (mksnapshot serializer incompatibility)'
+    );
+
+    // electron-link rewrites `require('electron')` to the resolved npm path.
+    // The npm package is excluded from the snapshot (see above), so redirect
+    // those specifiers back to the built-in `electron` module, where the
+    // renderer installs the @electron/remote shim (Electron 29 removed the
+    // old `remote` module).
+    const bundledElectronPath = '"../node_modules/electron/index.js"';
+    if (minification.code.includes(bundledElectronPath)) {
+      minification.code = minification.code
+        .split(bundledElectronPath)
+        .join('"electron"');
+      console.log(
+        'Redirecting bundled electron requires to the built-in electron module'
+      );
+    } else {
+      console.log(
+        'Warning: could not locate bundled electron require paths; remote may be undefined'
+      );
+    }
+
     fs.writeFileSync(snapshotScriptPath, minification.code);
 
     console.log('Verifying if snapshot can be executed via `mksnapshot`');
@@ -320,18 +374,28 @@ module.exports = function(packagedAppPath) {
     );
 
     console.log('Generating startup blob with mksnapshot');
-    childProcess.spawnSync(process.execPath, [
-      path.join(
-        CONFIG.repositoryRootPath,
-        'script',
-        'node_modules',
-        'electron-mksnapshot',
-        'mksnapshot.js'
-      ),
-      snapshotScriptPath,
-      '--output_dir',
-      CONFIG.buildOutputPath
-    ]);
+    const mksnapshotResult = childProcess.spawnSync(
+      process.execPath,
+      [
+        path.join(
+          CONFIG.repositoryRootPath,
+          'script',
+          'node_modules',
+          'electron-mksnapshot',
+          'mksnapshot.js'
+        ),
+        snapshotScriptPath,
+        '--output_dir',
+        CONFIG.buildOutputPath
+      ],
+      { stdio: 'inherit' }
+    );
+    if (mksnapshotResult.error) throw mksnapshotResult.error;
+    if (mksnapshotResult.status !== 0) {
+      throw new Error(
+        `mksnapshot failed with exit code ${mksnapshotResult.status}`
+      );
+    }
 
     let startupBlobDestinationPath;
     if (process.platform === 'darwin') {
@@ -365,10 +429,13 @@ module.exports = function(packagedAppPath) {
           throw err;
         }
       }
-      fs.renameSync(
-        path.join(CONFIG.buildOutputPath, snapshotBinary),
-        destinationPath
-      );
+      const sourcePath = path.join(CONFIG.buildOutputPath, snapshotBinary);
+      if (!fs.existsSync(sourcePath)) {
+        throw new Error(
+          `mksnapshot did not produce expected snapshot blob: ${sourcePath}`
+        );
+      }
+      fs.renameSync(sourcePath, destinationPath);
     }
   });
 };

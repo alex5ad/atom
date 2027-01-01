@@ -52,7 +52,7 @@ if (electron.ipcRenderer) {
 // In Electron 17+, the remote module is removed; these patches are no-ops then.
 if (electron.remote) {
   const remoteRequire = electron.remote.require;
-  electron.remote.require = function(moduleName) {
+  const patchedRemoteRequire = function(moduleName) {
     const Grim = require('grim');
     switch (moduleName) {
       case 'menu':
@@ -103,4 +103,20 @@ if (electron.remote) {
         return remoteRequire.call(this, moduleName);
     }
   };
+  try {
+    electron.remote.require = patchedRemoteRequire;
+  } catch {
+    // Some remote implementations (e.g. @electron/remote) expose `require`
+    // as a getter-only property. Redefine it when possible, but never let a
+    // shim failure abort application startup.
+    try {
+      Object.defineProperty(electron.remote, 'require', {
+        value: patchedRemoteRequire,
+        configurable: true,
+        writable: true
+      });
+    } catch {
+      // Leave the original remote.require in place.
+    }
+  }
 }

@@ -154,7 +154,9 @@ jobs:
   test-linux:
     name: Spec tests (Linux)
     runs-on: ubuntu-latest
-    needs: build-and-smoke
+    # Intentionally no `needs: build-and-smoke`: a macOS cancellation in the
+    # matrix must not skip Linux spec results. This job builds and tests on
+    # its own, so it also exercises the production snapshot path.
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -191,6 +193,10 @@ jobs:
         shell: bash
         run: |
           cd script && npm install --legacy-peer-deps --ignore-scripts
+
+      - name: Install electron-mksnapshot binaries
+        shell: bash
+        run: node script/node_modules/electron-mksnapshot/download-mksnapshot.js
 
       - name: Install apm (native deps)
         shell: bash
