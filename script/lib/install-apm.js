@@ -6,7 +6,7 @@ const path = require('path');
 
 const CONFIG = require('../config');
 const { patchOnigurumaTree } = require('./patch-oniguruma');
-const { patchZlibFdopen } = require('./patch-zlib-fdopen');
+const patchZlibFdopen = require('./patch-zlib-fdopen');
 
 // Electron 29 headers are no longer published on the retired atom.io mirror,
 // and node-gyp 5's default URL for that mirror is dead. @electron/rebuild uses
