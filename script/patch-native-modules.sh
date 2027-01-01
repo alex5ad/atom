@@ -208,11 +208,24 @@ fi
 $PYTHON - <<'PYEOF'
 p = 'node_modules/tree-sitter/src/conversions.cc'
 c = open(p).read()
-c = c.replace(
-  '''  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
-  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), point_transfer_buffer, 2 * sizeof(uint32_t));''',
-  '''  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
-  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->GetBackingStore()->Data());''')
+old = '''  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
+  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), point_transfer_buffer, 2 * sizeof(uint32_t));'''
+new = '''  std::unique_ptr<v8::BackingStore> point_backing = v8::ArrayBuffer::NewBackingStore(
+      Isolate::GetCurrent(),
+      2 * sizeof(uint32_t));
+  point_transfer_buffer = static_cast<uint32_t *>(point_backing->Data());
+  auto js_point_transfer_buffer = v8::ArrayBuffer::New(Isolate::GetCurrent(), std::move(point_backing));'''
+if old in c:
+    c = c.replace(old, new)
+# Idempotent: convert a previously-applied GetBackingStore form (not exported by
+# Electron 29's Windows import library) to the NewBackingStore form.
+bad = '''  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
+  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
+  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->GetBackingStore()->Data());'''
+if bad in c:
+    c = c.replace(bad, new)
+if '#include <memory>' not in c:
+    c = c.replace('#include <v8.h>', '#include <memory>\n#include <v8.h>', 1)
 open(p, 'w').write(c)
 
 p = 'node_modules/tree-sitter/src/logger.cc'
