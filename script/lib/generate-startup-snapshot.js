@@ -38,6 +38,14 @@ module.exports = function(packagedAppPath) {
         `Generating snapshot script at "${snapshotScriptPath}" (${++processedFiles})`
       );
 
+      // Unresolved relative/optional modules (for example superstring's
+      // browser-only ./browser, which is behind an env guard) are not part of
+      // the bundle; the runtime require handles them. Excluding them keeps the
+      // snapshot walker from trying to read a file that does not exist.
+      if (!path.isAbsolute(requiredModulePath) || !fs.existsSync(requiredModulePath)) {
+        return true;
+      }
+
       const requiringModuleRelativePath = path.relative(
         baseDirPath,
         requiringModulePath
@@ -116,6 +124,9 @@ module.exports = function(packagedAppPath) {
         ) ||
         requiredModuleRelativePath.endsWith(
           path.join('node_modules', 'superstring', 'index.js')
+        ) ||
+        requiredModuleRelativePath.endsWith(
+          path.join('node_modules', '@pulsar-edit', 'superstring', 'index.js')
         ) ||
         requiredModuleRelativePath.endsWith(
           path.join('node_modules', 'temp', 'lib', 'temp.js')
