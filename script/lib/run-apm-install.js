@@ -1,17 +1,51 @@
 'use strict';
 
 const childProcess = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 const CONFIG = require('../config');
 
-module.exports = function(packagePath, ci, stdioOptions) {
-  const installEnv = Object.assign({}, process.env);
-  // Set resource path so that apm can load metadata related to Atom.
-  installEnv.ATOM_RESOURCE_PATH = CONFIG.repositoryRootPath;
+function getApmCommand() {
+  const apmCliPath = path.join(
+    CONFIG.apmRootPath,
+    'node_modules',
+    'atom-package-manager',
+    'lib',
+    'cli.js'
+  );
+  const useBundledWrapper = !fs.existsSync(apmCliPath);
+  return {
+    command: useBundledWrapper ? CONFIG.getApmBinPath() : process.execPath,
+    prefixArgs: useBundledWrapper ? [] : [apmCliPath]
+  };
+}
 
-  childProcess.execFileSync(CONFIG.getApmBinPath(), [ci ? 'ci' : 'install'], {
-    env: installEnv,
+function runApmCli(args, options) {
+  const opts = Object.assign(
+    {
+      env: Object.assign({}, process.env, {
+        ATOM_RESOURCE_PATH: CONFIG.repositoryRootPath
+      }),
+      cwd: CONFIG.repositoryRootPath,
+      stdio: 'inherit'
+    },
+    options || {}
+  );
+  const {command, prefixArgs} = getApmCommand();
+  return childProcess.execFileSync(command, prefixArgs.concat(args), opts);
+}
+
+module.exports = function(packagePath, ci, stdioOptions) {
+  // Run the apm CLI with the same Node.js that built this tree's native
+  // modules. The shipped bin/apm wrapper uses apm's bundled Node 12, whose
+  // ABI does not match modules rebuilt by the current toolchain (e.g.
+  // git-utils built for Node 20), causing NODE_MODULE_VERSION mismatches.
+  // The CLI entrypoint is plain JS and works under any supported Node.
+  return runApmCli([ci ? 'ci' : 'install'], {
     cwd: packagePath,
     stdio: stdioOptions || 'inherit'
   });
 };
+
+module.exports.runApmCli = runApmCli;

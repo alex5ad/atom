@@ -299,6 +299,14 @@ const REG_PARSE_C = [
   ],
 ];
 
+const ONIG_SCANNER_C = [
+  // V8 removed Context::GetIsolate(); use the current isolate instead.
+  [
+    'v8::Isolate* isolate = context->GetIsolate();',
+    'v8::Isolate* isolate = v8::Isolate::GetCurrent();',
+  ],
+];
+
 function patchOnigurumaTree(base) {
   const nm = path.join(base, 'node_modules');
   if (!fs.existsSync(nm)) return 0;
@@ -329,6 +337,7 @@ function patchOnigurumaTree(base) {
     if (apply(path.join(deps, 'st.c'), ST_C)) count++;
     if (apply(path.join(deps, 'enc', 'unicode.c'), UNICODE_C)) count++;
     if (apply(path.join(deps, 'regparse.c'), REG_PARSE_C)) count++;
+    if (apply(path.join(dir, 'src', 'onig-scanner.cc'), ONIG_SCANNER_C)) count++;
   }
   console.log(`oniguruma patches: ${count} file(s) across ${dirs.length} copy/copies in ${base}`);
   return count;

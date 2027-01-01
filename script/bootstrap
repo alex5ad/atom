@@ -3,7 +3,6 @@
 'use strict'
 
 const CONFIG = require('./config')
-const childProcess = require('child_process')
 const cleanDependencies = require('./lib/clean-dependencies')
 const deleteMsbuildFromPath = require('./lib/delete-msbuild-from-path')
 const dependenciesFingerprint = require('./lib/dependencies-fingerprint')
@@ -38,11 +37,9 @@ installApm(ci)
 const apmVersionEnv = Object.assign({}, process.env);
 // Set resource path so that apm can load Atom's version.
 apmVersionEnv.ATOM_RESOURCE_PATH = CONFIG.repositoryRootPath;
-childProcess.execFileSync(
-  CONFIG.getApmBinPath(),
-  ['--version'],
-  {stdio: 'inherit', env: apmVersionEnv}
-)
+// Use the same CLI/Node combination as the build: apm's bundled Node 12 has
+// a different ABI than modules rebuilt by the current toolchain.
+runApmInstall.runApmCli(['--version'], {stdio: 'inherit', env: apmVersionEnv})
 runApmInstall(CONFIG.repositoryRootPath, ci)
 
 dependenciesFingerprint.write()

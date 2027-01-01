@@ -179,6 +179,11 @@ function resolveNpmCli() {
 
 function buildEnv() {
   const env = Object.assign({}, process.env);
+  // Ensure child toolchains (npm/node-gyp) use the same Node.js that is
+  // running this script, regardless of PATH. A different Node on PATH can
+  // rebuild native modules with a mismatched ABI.
+  const nodeDir = path.dirname(process.execPath);
+  env.PATH = nodeDir + path.delimiter + (env.PATH || '');
   // GCC 14+ on newer Ubuntu treats -Wincompatible-pointer-types as an error by
   // default, which breaks oniguruma 7.2.1's st.h ANYARGS callbacks. Demote it.
   if (process.platform === 'linux') {
@@ -226,9 +231,10 @@ module.exports = function(ci) {
   // them before the rebuild; patch-native-modules.sh handles the root tree.
   patchOnigurumaTree(CONFIG.apmRootPath);
   upgradeNanTree(CONFIG.apmRootPath, cli);
-  runNpm(cli, ['--global-style', '--loglevel=error', 'rebuild']);
-
-  // Run apm's own postinstall if present (NO_APM_DEDUPE is set in CI).
+  // Run apm's own postinstall if present. It downloads apm's bundled Node
+  // (currently Node 12) and rebuilds the tree with that older Node, so the
+  // rebuild below must run last to leave every native module matching the
+  // Node used to run the apm CLI.
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(CONFIG.apmRootPath, 'package.json'), 'utf8'));
     if (pkg.scripts && pkg.scripts.postinstall) {
@@ -237,6 +243,10 @@ module.exports = function(ci) {
   } catch (e) {
     console.warn('apm postinstall skipped/failed:', e.message);
   }
+
+  // Final rebuild with the current toolchain (the same Node used to run the
+  // apm CLI), normalizing any ABI from the postinstall's bundled Node.
+  runNpm(cli, ['--global-style', '--loglevel=error', 'rebuild']);
 };
 
 module.exports.upgradeNanTree = upgradeNanTree;
