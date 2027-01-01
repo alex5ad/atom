@@ -72,7 +72,7 @@ echo "==> @atom/watcher: patch for Electron 29 (use v8::External, no GetBackingS
 $PYTHON - <<'PYEOF'
 p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
 c = open(p).read()
-if 'External' not in c:
+if 'GetBackingStore' in c or 'GetContents' in c:
     c = r"""#include <functional>
 #include <memory>
 #include <nan.h>
@@ -183,12 +183,15 @@ for root,dirs,files in os.walk('node_modules'):
             if '<cstdint>' not in c:
                 c=c.replace('#include <string>', '#include <cstdint>\n#include <string>',1)
         if fn=='text-buffer-wrapper.cc':
-            c=c.replace('buffer->GetContents().Data()', 'buffer->GetBackingStore()->Data()')
-            c=c.replace('positions_buffer->GetContents().Data()', 'positions_buffer->GetBackingStore()->Data()')
+            # ArrayBuffer::GetContents() is gone in V8 10+; use Data() directly.
+            # GetBackingStore() is not exported by Electron 29's Windows import
+            # lib, so it must not appear here.
+            c=c.replace('buffer->GetContents().Data()', 'buffer->Data()')
+            c=c.replace('positions_buffer->GetContents().Data()', 'positions_buffer->Data()')
             c=c.replace("callback->CreationContext()->Global()", "callback->GetCreationContext().ToLocalChecked()->Global()")
-            c=c.replace('buffer_data->GetContents().Data()', 'buffer_data->GetBackingStore()->Data()')
-            c=c.replace('length = buffer->GetContents().ByteLength()', 'length = buffer->GetBackingStore()->ByteLength()')
-            c=c.replace('length = buffer_data->GetContents().ByteLength()', 'length = buffer_data->GetBackingStore()->ByteLength()')
+            c=c.replace('buffer_data->GetContents().Data()', 'buffer_data->Data()')
+            c=c.replace('length = buffer->GetContents().ByteLength()', 'length = buffer->ByteLength()')
+            c=c.replace('length = buffer_data->GetContents().ByteLength()', 'length = buffer_data->ByteLength()')
         if fn=='encoding-conversion.cc':
             c=c.replace('if (data) iconv_close(data);', 'if (data) iconv_close(reinterpret_cast<iconv_t>(data));')
             c=c.replace('auto converter = static_cast<iconv_t *>(data);', 'auto converter = reinterpret_cast<iconv_t>(data);')
@@ -200,127 +203,87 @@ PYEOF
 echo "==> oniguruma: modern C function pointer prototypes"
 node script/lib/patch-oniguruma.js "$PWD"
 
-echo "==> tree-sitter: fetch missing submodule + V8 BackingStore / GetCreationContext"
+echo "==> tree-sitter: fetch missing submodule + V8 compatibility patches"
 if [ ! -f node_modules/tree-sitter/vendor/tree-sitter/lib/src/lib.c ]; then
   git clone --depth 1 --branch 0.17.1 https://github.com/tree-sitter/tree-sitter.git \
     node_modules/tree-sitter/vendor/tree-sitter
 fi
 $PYTHON - <<'PYEOF'
-p = 'node_modules/tree-sitter/src/conversions.cc'
-c = open(p).read()
-old = '''  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
-  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), point_transfer_buffer, 2 * sizeof(uint32_t));'''
-new = '''  std::unique_ptr<v8::BackingStore> point_backing = v8::ArrayBuffer::NewBackingStore(
+import os, re, sys
+
+TREE = 'node_modules/tree-sitter/src'
+
+# CreationContext() was renamed to GetCreationContext() in Electron 29's V8.
+for rel in ['logger.cc', 'parser.cc']:
+    p = os.path.join(TREE, rel)
+    c = open(p).read()
+    c = c.replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
+    c = c.replace('->CreationContext()->Global()', '->GetCreationContext().ToLocalChecked()->Global()')
+    open(p, 'w').write(c)
+
+# Use only V8 APIs that Electron 29 exports on every platform:
+# ArrayBuffer::New(isolate, size_t) + ArrayBuffer::Data(). The old
+# malloc + ArrayBuffer::New(isolate, data, len) and the BackingStore /
+# GetBackingStore APIs are missing from Electron 29's Windows import lib
+# (and the pointer overload isn't reliably available), which caused
+# LNK2001 on Windows. The ArrayBuffer owns the memory and stays alive via
+# the exported Uint32Array, so no malloc/free is needed here.
+TARGET_CONV = """  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
+  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->Data());"""
+
+TARGET_NODE = """    transfer_buffer_length = new_length;
+    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
+    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->Data());
+"""
+
+BAD = re.compile(r'GetBackingStore|NewBackingStore|shared_ptr<v8::BackingStore>')
+
+def revert_conversions(c):
+    # Every historical form of the point-transfer-buffer setup, normalized to
+    # the exported size_t-New + Data() pattern. (No malloc/free: the ArrayBuffer
+    # owns the buffer and the exported Uint32Array keeps it alive.)
+    c = c.replace("""  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
+  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), point_transfer_buffer, 2 * sizeof(uint32_t));""", TARGET_CONV)
+    c = c.replace("""  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
+  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
+  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->GetBackingStore()->Data());""", TARGET_CONV)
+    c = c.replace("""  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
+  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->GetBackingStore()->Data());""", TARGET_CONV)
+    c = c.replace("""  std::unique_ptr<v8::BackingStore> point_backing = v8::ArrayBuffer::NewBackingStore(
       Isolate::GetCurrent(),
       2 * sizeof(uint32_t));
   point_transfer_buffer = static_cast<uint32_t *>(point_backing->Data());
-  auto js_point_transfer_buffer = v8::ArrayBuffer::New(Isolate::GetCurrent(), std::move(point_backing));'''
-if old in c:
-    c = c.replace(old, new)
-# Idempotent: convert a previously-applied GetBackingStore form (not exported by
-# Electron 29's Windows import library) to the NewBackingStore form.
-bad = '''  point_transfer_buffer = static_cast<uint32_t *>(malloc(2 * sizeof(uint32_t)));
-  auto js_point_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), 2 * sizeof(uint32_t));
-  point_transfer_buffer = static_cast<uint32_t *>(js_point_transfer_buffer->GetBackingStore()->Data());'''
-if bad in c:
-    c = c.replace(bad, new)
-if '#include <memory>' not in c:
-    c = c.replace('#include <v8.h>', '#include <memory>\n#include <v8.h>', 1)
+  auto js_point_transfer_buffer = v8::ArrayBuffer::New(Isolate::GetCurrent(), std::move(point_backing));""", TARGET_CONV)
+    return c
+
+# From the optional free() through the Nan::Set( call, replace the whole
+# transfer-buffer allocation with the exported size_t-New + Data() pattern.
+NODE_BLOCK_RE = re.compile(
+    r'(?:[ \t]*if \(transfer_buffer\) \{\n[ \t]*free\(transfer_buffer\);\n[ \t]*\}\n)?'
+    r'    transfer_buffer_length = new_length;\n'
+    r'(?:.*?\n)*?'
+    r'(    Nan::Set\()'
+)
+
+def revert_node(c):
+    return NODE_BLOCK_RE.sub(TARGET_NODE + r'\1', c)
+
+p = os.path.join(TREE, 'conversions.cc')
+c = revert_conversions(open(p).read())
+if BAD.search(c):
+    if os.environ.get('CI'):
+        print('error: unsupported BackingStore API remains in ' + p, file=sys.stderr)
+        sys.exit(1)
+    print('warning: unsupported BackingStore API remains in ' + p)
 open(p, 'w').write(c)
 
-p = 'node_modules/tree-sitter/src/logger.cc'
-c = open(p).read().replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
-open(p, 'w').write(c)
-
-p = 'node_modules/tree-sitter/src/node.cc'
-c = open(p).read()
-old_orig = """    if (transfer_buffer) {
-      free(transfer_buffer);
-    }
-    transfer_buffer_length = new_length;
-    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));"""
-new_fixed = """    transfer_buffer_length = new_length;
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
-    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());"""
-if old_orig in c:
-    c = c.replace(old_orig, new_fixed)
-bad = """    if (transfer_buffer) {
-      free(transfer_buffer);
-    }
-    transfer_buffer_length = new_length;
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
-    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());"""
-if bad in c:
-    c = c.replace(bad, new_fixed)
-if '#include <memory>' not in c:
-    c = c.replace('#include <v8.h>', '#include <memory>\n#include <v8.h>', 1)
-open(p, 'w').write(c)
-
-p = 'node_modules/tree-sitter/src/logger.cc'
-c = open(p).read().replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
-open(p, 'w').write(c)
-
-p = 'node_modules/tree-sitter/src/node.cc'
-c = open(p).read()
-old_orig = """    if (transfer_buffer) {
-      free(transfer_buffer);
-    }
-    transfer_buffer_length = new_length;
-    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));"""
-new_fixed = """    transfer_buffer_length = new_length;
-    std::unique_ptr<v8::BackingStore> backing = v8::ArrayBuffer::NewBackingStore(
-        v8::Isolate::GetCurrent(),
-        transfer_buffer_length * sizeof(uint32_t));
-    transfer_buffer = static_cast<uint32_t *>(backing->Data());
-    auto js_transfer_buffer = v8::ArrayBuffer::New(v8::Isolate::GetCurrent(), std::move(backing));"""
-if old_orig in c:
-    c = c.replace(old_orig, new_fixed)
-bad = """    if (transfer_buffer) {
-      free(transfer_buffer);
-    }
-    transfer_buffer_length = new_length;
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
-    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());"""
-if bad in c:
-    c = c.replace(bad, new_fixed)
-if '#include <memory>' not in c:
-    c = c.replace('#include <v8.h>', '#include <memory>\n#include <v8.h>', 1)
-open(p, 'w').write(c)
-
-p = 'node_modules/tree-sitter/src/logger.cc'
-c = open(p).read().replace('fn->CreationContext()->Global()', 'fn->GetCreationContext().ToLocalChecked()->Global()')
-open(p, 'w').write(c)
-
-p = 'node_modules/tree-sitter/src/node.cc'
-c = open(p).read()
-old2 = '''    if (transfer_buffer) {
-      free(transfer_buffer);
-    }
-    transfer_buffer_length = new_length;
-    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));'''
-new2 = '''    transfer_buffer_length = new_length;
-    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
-    auto backing = v8::ArrayBuffer::NewBackingStore(
-        transfer_buffer,
-        transfer_buffer_length * sizeof(uint32_t),
-        [](void* data, size_t, void*) { free(data); },
-        nullptr);
-    auto js_transfer_buffer = v8::ArrayBuffer::New(Isolate::GetCurrent(), std::move(backing));'''
-if old2 in c:
-    c = c.replace(old2, new2)
-else:
-    c = c.replace(
-  '''    transfer_buffer = static_cast<uint32_t *>(malloc(transfer_buffer_length * sizeof(uint32_t)));
-    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer, transfer_buffer_length * sizeof(uint32_t));''',
-  '''    auto js_transfer_buffer = ArrayBuffer::New(Isolate::GetCurrent(), transfer_buffer_length * sizeof(uint32_t));
-    transfer_buffer = static_cast<uint32_t *>(js_transfer_buffer->GetBackingStore()->Data());''')
-open(p, 'w').write(c)
-
-p = 'node_modules/tree-sitter/src/parser.cc'
-c = open(p).read().replace('->CreationContext()->Global()', '->GetCreationContext().ToLocalChecked()->Global()')
+p = os.path.join(TREE, 'node.cc')
+c = revert_node(open(p).read())
+if BAD.search(c):
+    if os.environ.get('CI'):
+        print('error: unsupported BackingStore API remains in ' + p, file=sys.stderr)
+        sys.exit(1)
+    print('warning: unsupported BackingStore API remains in ' + p)
 open(p, 'w').write(c)
 PYEOF
 
