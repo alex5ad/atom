@@ -1,7 +1,12 @@
+// @ts-check
+
 const parser = require('postcss-selector-parser');
 
 module.exports = class SyntaxScopeMap {
-  constructor(resultsBySelector) {
+  namedScopeTable: any;
+  anonymousScopeTable: any;
+
+  constructor(resultsBySelector: Record<string, any>) {
     this.namedScopeTable = {};
     this.anonymousScopeTable = {};
     for (let selector in resultsBySelector) {

@@ -1,8 +1,13 @@
+// @ts-check
+
 // const log = console.debug // in dev
-const log = () => {}; // in production
+const log = (..._args: any[]) => {}; // in production
 
 module.exports = class TreeIndenter {
-  constructor(languageMode, scopes = undefined) {
+  languageMode: any;
+  scopes: any;
+
+  constructor(languageMode: any, scopes: any = undefined) {
     this.languageMode = languageMode;
     this.scopes =
       scopes ||

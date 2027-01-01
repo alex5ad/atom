@@ -1,7 +1,13 @@
+// @ts-check
+
 const { CompositeDisposable } = require('event-kit');
 require('./pane-resize-handle-element');
 
 class PaneAxisElement extends HTMLElement {
+  model: any;
+  viewRegistry: any;
+  subscriptions: any;
+
   connectedCallback() {
     if (this.subscriptions == null) {
       this.subscriptions = this.subscribeToModel();
@@ -82,7 +88,7 @@ class PaneAxisElement extends HTMLElement {
     }
   }
 
-  childRemoved({ child }) {
+  childRemoved({ child }: { child: any; index?: number }) {
     const view = this.viewRegistry.getView(child);
     const siblingView = view.previousSibling;
     // make sure next sibling view is pane resize view

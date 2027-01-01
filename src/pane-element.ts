@@ -1,7 +1,19 @@
+// @ts-check
+
 const path = require('path');
 const { CompositeDisposable } = require('event-kit');
 
 class PaneElement extends HTMLElement {
+  attached: boolean;
+  subscriptions: any;
+  inlineDisplayStyles: any;
+  itemViews: any;
+  model: any;
+  views: any;
+  applicationDelegate: any;
+  isActivating: boolean;
+  changePathDisposable: any;
+
   constructor() {
     super();
     this.attached = false;
@@ -25,7 +37,7 @@ class PaneElement extends HTMLElement {
 
   initializeContent() {
     this.setAttribute('class', 'pane');
-    this.setAttribute('tabindex', -1);
+    this.setAttribute('tabindex', '-1');
     this.appendChild(this.itemViews);
     this.itemViews.setAttribute('class', 'item-views');
   }

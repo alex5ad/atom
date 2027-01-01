@@ -1,9 +1,21 @@
+// @ts-check
+
 module.exports = class TokenIterator {
-  constructor(languageMode) {
+  languageMode: any;
+  line: any;
+  index: number | null;
+  startColumn: number;
+  endColumn: number;
+  scopes: any[];
+  scopeStarts: any[];
+  scopeEnds: any[];
+  text: string;
+
+  constructor(languageMode: any) {
     this.languageMode = languageMode;
   }
 
-  reset(line) {
+  reset(line: any) {
     this.line = line;
     this.index = null;
     this.startColumn = 0;
@@ -16,7 +28,7 @@ module.exports = class TokenIterator {
     return this;
   }
 
-  next() {
+  next(): boolean {
     const { tags } = this.line;
 
     if (this.index != null) {
@@ -54,27 +66,27 @@ module.exports = class TokenIterator {
     return false;
   }
 
-  getScopes() {
+  getScopes(): any[] {
     return this.scopes;
   }
 
-  getScopeStarts() {
+  getScopeStarts(): any[] {
     return this.scopeStarts;
   }
 
-  getScopeEnds() {
+  getScopeEnds(): any[] {
     return this.scopeEnds;
   }
 
-  getText() {
+  getText(): string {
     return this.text;
   }
 
-  getBufferStart() {
+  getBufferStart(): number {
     return this.startColumn;
   }
 
-  getBufferEnd() {
+  getBufferEnd(): number {
     return this.endColumn;
   }
 };
