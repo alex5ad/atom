@@ -7,6 +7,9 @@ const path = require('path');
 const CONFIG = require('../config');
 
 const NPM_CLI_CANDIDATES = [
+  // Prefer the Node-bundled modern npm (npm 10 / node-gyp 10) so we avoid the
+  // old npm 6 + node-gyp 5.1.0 stack that is incompatible with Python 3.11.
+  path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   path.join(CONFIG.repositoryRootPath, 'script', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   path.join(CONFIG.apmRootPath, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   path.join(CONFIG.apmRootPath, 'node_modules', 'atom-package-manager', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
