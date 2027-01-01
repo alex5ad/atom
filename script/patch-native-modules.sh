@@ -473,5 +473,10 @@ echo "==> Rebuilding native modules for Electron 29"
 CFLAGS="-Wno-incompatible-pointer-types" CXXFLAGS="-Wno-incompatible-pointer-types" \
   node node_modules/electron-rebuild/lib/src/cli.js
 
+echo "==> leveldown (script tooling): rebuild for host Node (snapshot cache, darwin-arm64 fix)"
+if [ -d script/node_modules/leveldown ]; then
+  (cd script && npm rebuild leveldown) || echo "  leveldown rebuild failed (non-fatal, prebuild may still work)"
+fi
+
 echo "==> Done"
 
