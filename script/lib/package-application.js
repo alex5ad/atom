@@ -14,6 +14,40 @@ const template = require('lodash.template');
 const CONFIG = require('../config');
 const HOST_ARCH = hostArch();
 
+// node-gyp leaves build-only symlinks such as build/node_gyp_bins/python3 ->
+// /usr/bin/python3 in the intermediate app. They are not needed at runtime and
+// electron-packager rejects symlinks that resolve outside the bundle ("file
+// links out of the package"). Remove symlinks that escape the app root; keep
+// in-bundle (relative) symlinks intact.
+function pruneEscapingSymlinks(appRoot) {
+  const root = path.resolve(appRoot);
+  let removed = 0;
+  const walk = dir => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
+    catch (e) { return; }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) {
+        let resolved = null;
+        try { resolved = fs.realpathSync(full); } catch (e) { resolved = null; }
+        const staysInside = resolved &&
+          (resolved === root || resolved.startsWith(root + path.sep));
+        if (!staysInside) {
+          try { fs.unlinkSync(full); removed++; }
+          catch (e) { console.warn('Could not prune symlink', full, e.message); }
+        }
+      } else if (entry.isDirectory()) {
+        walk(full);
+      }
+    }
+  };
+  walk(root);
+  if (removed) {
+    console.log(`Pruned ${removed} symlink(s) pointing outside the app bundle`);
+  }
+}
+
 module.exports = function() {
   const appName = getAppName();
   console.log(
@@ -21,6 +55,7 @@ module.exports = function() {
       CONFIG.intermediateAppPath
     } with app name "${appName}"`
   );
+  pruneEscapingSymlinks(CONFIG.intermediateAppPath);
   return runPackager({
     appBundleId: 'com.github.atom',
     appCopyright: `Copyright © 2014-${new Date().getFullYear()} GitHub, Inc. All rights reserved.`,
