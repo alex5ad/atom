@@ -9,7 +9,7 @@ const path = require('path');
 const CONFIG = require('../config');
 const backupNodeModules = require('./backup-node-modules');
 const patchSuperstring = require('./patch-superstring');
-const { upgradeNanTree } = require('./patch-keytar');
+const upgradeNanTree = require('./patch-keytar');
 const runApmInstall = require('./run-apm-install');
 
 require('colors');
