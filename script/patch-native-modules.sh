@@ -125,6 +125,22 @@ else:
     print('watcher already patched')
 PYEOF
 
+echo "==> pathwatcher (Windows): stop treating warnings as errors"
+$PYTHON - <<'PYEOF'
+import os
+p = 'node_modules/pathwatcher/binding.gyp'
+if os.path.exists(p):
+    c = open(p).read()
+    if "'WarnAsError': 'true'" in c:
+        c = c.replace("'WarnAsError': 'true'", "'WarnAsError': 'false'")
+        open(p,'w').write(c)
+        print('patched pathwatcher (Windows WarnAsError=false)')
+    else:
+        print('pathwatcher binding.gyp already patched')
+else:
+    print('pathwatcher binding.gyp not found (skipped)')
+PYEOF
+
 echo "==> git-utils/libgit2 zlib: fix fdopen macro conflict on modern macOS"
 $PYTHON - <<'PYEOF'
 import os
