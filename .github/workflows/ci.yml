@@ -198,6 +198,10 @@ jobs:
           chmod +x script/patch-native-modules.sh
           ./script/patch-native-modules.sh
 
+      - name: Build app
+        shell: bash
+        run: node script/build --no-bootstrap
+
       - name: Run tests (Linux)
         shell: bash
         run: xvfb-run --auto-servernum node script/test

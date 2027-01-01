@@ -6,6 +6,7 @@ const path = require('path');
 
 const CONFIG = require('../config');
 const { patchOnigurumaTree } = require('./patch-oniguruma');
+const { patchZlibFdopen } = require('./patch-zlib-fdopen');
 
 // Electron 29 headers are no longer published on the retired atom.io mirror,
 // and node-gyp 5's default URL for that mirror is dead. @electron/rebuild uses
@@ -298,6 +299,10 @@ module.exports = function(ci) {
   } catch (e) {
     console.warn('apm postinstall skipped/failed:', e.message);
   }
+
+  // libgit2's bundled zlib has an fdopen macro that conflicts with modern
+  // macOS SDKs; patch the apm tree before the final host-Node rebuild.
+  patchZlibFdopen(CONFIG.apmRootPath);
 
   // Final rebuild with the current toolchain (the same Node used to run the
   // apm CLI), normalizing any ABI from the postinstall's bundled Node.
