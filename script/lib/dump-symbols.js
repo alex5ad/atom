@@ -5,6 +5,19 @@ const glob = require('glob');
 const path = require('path');
 
 const CONFIG = require('../config');
+
+// minidump ships dump_syms only for some platform/arch combinations (for
+// example darwin-x64 but not darwin-arm64). Skip symbol dumping when the
+// helper is unavailable instead of letting a spawn ENOENT fail the build.
+const minidumpEntryPath = require.resolve('minidump');
+const minidumpPackageRoot = path.dirname(path.dirname(minidumpEntryPath));
+const dumpSymsPath = path.join(
+  minidumpPackageRoot,
+  'bin',
+  `${process.platform}-${process.arch}`,
+  process.platform === 'win32' ? 'dump_syms.exe' : 'dump_syms'
+);
+
 module.exports = function() {
   if (process.platform === 'win32') {
     console.log(
@@ -23,6 +36,15 @@ module.exports = function() {
 
 function dumpSymbol(binaryPath) {
   const minidump = require('minidump');
+
+  if (!fs.existsSync(dumpSymsPath)) {
+    console.warn(
+      'Skipping symbol dump for',
+      binaryPath,
+      `- dump_syms not available for ${process.platform}-${process.arch}`
+    );
+    return Promise.resolve();
+  }
 
   return new Promise(function(resolve, reject) {
     minidump.dumpSymbol(binaryPath, function(error, content) {
