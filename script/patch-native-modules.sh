@@ -125,15 +125,16 @@ else:
     print('watcher already patched')
 PYEOF
 
-echo "==> pathwatcher (all copies incl. nested, Windows): stop treating warnings as errors"
+echo "==> warn-as-error modules (pathwatcher/keyboard-layout/scrollbar-style, all copies): disable /WX"
 $PYTHON - <<'PYEOF'
 import os
+TARGETS = {'pathwatcher', 'keyboard-layout', 'scrollbar-style'}
 patched = 0
 seen = 0
 for root, dirs, files in os.walk('node_modules'):
     if 'binding.gyp' not in files:
         continue
-    if os.path.basename(root) != 'pathwatcher':
+    if os.path.basename(root) not in TARGETS:
         continue
     seen += 1
     p = os.path.join(root, 'binding.gyp')
@@ -142,10 +143,10 @@ for root, dirs, files in os.walk('node_modules'):
         c = c.replace("'WarnAsError': 'true'", "'WarnAsError': 'false'")
         open(p,'w').write(c)
         patched += 1
-        print('patched pathwatcher:', p)
+        print('patched (WarnAsError=false):', p)
     else:
-        print('pathwatcher already patched:', p)
-print(f'pathwatcher copies seen={seen} patched={patched}')
+        print('already patched:', p)
+print(f'modules seen={seen} patched={patched}')
 PYEOF
 
 echo "==> git-utils/libgit2 zlib: fix fdopen macro conflict on modern macOS"

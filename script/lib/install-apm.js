@@ -8,8 +8,12 @@ const CONFIG = require('../config');
 
 const NPM_CLI_CANDIDATES = [
   // Prefer the Node-bundled modern npm (npm 10 / node-gyp 10) so we avoid the
-  // old npm 6 + node-gyp 5.1.0 stack that is incompatible with Python 3.11.
+  // old npm 6 + node-gyp 5.1.0 stack that is incompatible with Python 3.11
+  // and (on Windows) older node-gyp that can't use VS 2022.
+  // POSIX layout: <node>/../lib/node_modules/npm/bin/npm-cli.js
   path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+  // Windows layout: <node>/node_modules/npm/bin/npm-cli.js
+  path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   path.join(CONFIG.repositoryRootPath, 'script', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   path.join(CONFIG.apmRootPath, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   path.join(CONFIG.apmRootPath, 'node_modules', 'atom-package-manager', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
@@ -103,9 +107,20 @@ function resolveNpmCli() {
   return null;
 }
 
+function buildEnv() {
+  const env = Object.assign({}, process.env);
+  // GCC 14+ on newer Ubuntu treats -Wincompatible-pointer-types as an error by
+  // default, which breaks oniguruma 7.2.1's st.h ANYARGS callbacks. Demote it.
+  if (process.platform === 'linux') {
+    env.CFLAGS = (env.CFLAGS || '') + ' -Wno-error=incompatible-pointer-types';
+    env.CXXFLAGS = (env.CXXFLAGS || '') + ' -Wno-error=incompatible-pointer-types';
+  }
+  return env;
+}
+
 function runNpm(cli, args, opts) {
   const common = Object.assign(
-    { env: process.env, cwd: CONFIG.apmRootPath, stdio: 'inherit' },
+    { env: buildEnv(), cwd: CONFIG.apmRootPath, stdio: 'inherit' },
     opts || {}
   );
   if (cli) {
