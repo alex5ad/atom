@@ -68,13 +68,12 @@ NODE_MODULE_CONTEXT_AWARE(fuzzy_native, InitContext)""" % fn
             print('fuzzy-native init pattern not found (skipped)')
 PYEOF
 
-echo "==> @atom/watcher: patch for Electron 29"
-if [ "$OS" = "Windows_Latest" ]; then
-  # Electron 29 removed ArrayBuffer::Contents/GetContents, but the Windows import
-  # lib does not export ArrayBuffer::GetBackingStore. Carry the FnCallback* in a
-  # v8::External (core V8 API, exported on all platforms) instead of an ArrayBuffer.
-  cat > node_modules/@atom/watcher/src/nan/functional_callback.cpp <<'CPPEOF'
-#include <functional>
+echo "==> @atom/watcher: patch for Electron 29 (use v8::External, no GetBackingStore link dep)"
+$PYTHON - <<'PYEOF'
+p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
+c = open(p).read()
+if 'External' not in c:
+    c = r"""#include <functional>
 #include <memory>
 #include <nan.h>
 #include <v8.h>
@@ -119,26 +118,12 @@ unique_ptr<AsyncCallback> noop_callback()
   Local<Function> wrapper = Nan::New<Function>(_noop_callback_helper);
   return unique_ptr<AsyncCallback>(new AsyncCallback("@atom/watcher:noop", wrapper));
 }
-CPPEOF
-  echo "patched watcher (windows: v8::External)"
-else
-  $PYTHON - <<'PYEOF'
-p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
-c = open(p).read()
-if 'do not delete' not in c:
-    c = c.replace('using Contents = v8::ArrayBuffer::Contents;\n', '')
-    c = c.replace('Contents cb_contents = cb_array->GetContents();', 'auto cb_contents = cb_array->GetBackingStore();')
-    c = c.replace('cb_contents.Data()', 'cb_contents->Data()')
-    c = c.replace('cb_contents.ByteLength()', 'cb_contents->ByteLength()')
-    c = c.replace("  Local<ArrayBuffer> fn_addr =\n    ArrayBuffer::New(Isolate::GetCurrent(), static_cast<void *>(payload), sizeof(FnCallback *));",
-"  intptr_t payload_val = reinterpret_cast<intptr_t>(&fn);\n\n  Local<ArrayBuffer> fn_addr =\n    ArrayBuffer::New(Isolate::GetCurrent(), sizeof(intptr_t));\n  memcpy(fn_addr->GetBackingStore()->Data(), &payload_val, sizeof(intptr_t));")
-    c = c.replace('delete payload;', '// Backing store is owned by the ArrayBuffer (V8 10+); do not delete.')
-    open(p, 'w').write(c)
-    print('patched watcher')
+"""
+    open(p,'w').write(c)
+    print('patched watcher (v8::External)')
 else:
     print('watcher already patched')
 PYEOF
-fi
 
 echo "==> git-utils/libgit2 zlib: fix fdopen macro conflict on modern macOS"
 $PYTHON - <<'PYEOF'

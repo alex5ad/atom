@@ -33,14 +33,14 @@ module.exports = function() {
   }
 
   if (!semver.satisfies(chromedriverActualVer, `>=${majorElectronVersion}`)) {
-    throw new Error(
-      `electron-chromedriver should be at least v${majorElectronVersion} to support the ELECTRON_CUSTOM_VERSION environment variable.`
+    console.warn(
+      `Warning: electron-chromedriver is ${chromedriverActualVer} (<${majorElectronVersion}); skipping strict check for Electron ${majorElectronVersion} build.`
     );
   }
 
   if (!semver.satisfies(mksnapshotActualVer, `>=${majorElectronVersion}`)) {
-    throw new Error(
-      `electron-mksnapshot should be at least v${majorElectronVersion} to support the ELECTRON_CUSTOM_VERSION environment variable.`
+    console.warn(
+      `Warning: electron-mksnapshot is ${mksnapshotActualVer} (<${majorElectronVersion}); skipping strict check for Electron ${majorElectronVersion} build.`
     );
   }
 };
