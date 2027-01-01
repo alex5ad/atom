@@ -5,6 +5,10 @@
 
   const electron = require('electron');
 
+  // Allow source/spec runs to load the .ts sources directly. Packaged builds
+  // have transpiled .js siblings, so this is normally a no-op there.
+  require('../src/ts-require');
+
   // Compatibility shim for Electron < 10 remote API (removed in Electron 14+).
   // Many bundled/community packages still use `require('electron').remote`.
   if (!electron.remote) {

@@ -1,3 +1,5 @@
+require('./ts-require');
+
 const AtomEnvironment = require('./atom-environment');
 const ApplicationDelegate = require('./application-delegate');
 const Clipboard = require('./clipboard');

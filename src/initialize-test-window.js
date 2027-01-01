@@ -1,3 +1,5 @@
+require('./ts-require');
+
 const ipcHelpers = require('./ipc-helpers');
 const { requireModule } = require('./module-utils');
 
