@@ -68,8 +68,61 @@ NODE_MODULE_CONTEXT_AWARE(fuzzy_native, InitContext)""" % fn
             print('fuzzy-native init pattern not found (skipped)')
 PYEOF
 
-echo "==> @atom/watcher: replace removed v8::ArrayBuffer::Contents / external-memory New()"
-$PYTHON - <<'PYEOF'
+echo "==> @atom/watcher: patch for Electron 29"
+if [ "$OS" = "Windows_Latest" ]; then
+  # Electron 29 removed ArrayBuffer::Contents/GetContents, but the Windows import
+  # lib does not export ArrayBuffer::GetBackingStore. Carry the FnCallback* in a
+  # v8::External (core V8 API, exported on all platforms) instead of an ArrayBuffer.
+  cat > node_modules/@atom/watcher/src/nan/functional_callback.cpp <<'CPPEOF'
+#include <functional>
+#include <memory>
+#include <nan.h>
+#include <v8.h>
+
+#include "async_callback.h"
+#include "functional_callback.h"
+
+using Nan::FunctionCallback;
+using Nan::FunctionCallbackInfo;
+using std::unique_ptr;
+using v8::External;
+using v8::Function;
+using v8::Isolate;
+using v8::Local;
+using v8::Value;
+
+void _noop_callback_helper(const FunctionCallbackInfo<Value> & /*info*/)
+{
+  // Do nothing
+}
+
+void _fn_callback_helper(const FunctionCallbackInfo<Value> &info)
+{
+  Local<External> cb_ext = info.Data().As<External>();
+  auto *fn = reinterpret_cast<FnCallback *>(cb_ext->Value());
+  (*fn)(info);
+}
+
+unique_ptr<AsyncCallback> fn_callback(const char *async_name, FnCallback &fn)
+{
+  Nan::HandleScope scope;
+
+  Local<External> fn_addr = External::New(Isolate::GetCurrent(), &fn);
+  Local<Function> wrapper = Nan::New<Function>(_fn_callback_helper, fn_addr);
+  return unique_ptr<AsyncCallback>(new AsyncCallback(async_name, wrapper));
+}
+
+unique_ptr<AsyncCallback> noop_callback()
+{
+  Nan::HandleScope scope;
+
+  Local<Function> wrapper = Nan::New<Function>(_noop_callback_helper);
+  return unique_ptr<AsyncCallback>(new AsyncCallback("@atom/watcher:noop", wrapper));
+}
+CPPEOF
+  echo "patched watcher (windows: v8::External)"
+else
+  $PYTHON - <<'PYEOF'
 p = 'node_modules/@atom/watcher/src/nan/functional_callback.cpp'
 c = open(p).read()
 if 'do not delete' not in c:
@@ -85,6 +138,7 @@ if 'do not delete' not in c:
 else:
     print('watcher already patched')
 PYEOF
+fi
 
 echo "==> git-utils/libgit2 zlib: fix fdopen macro conflict on modern macOS"
 $PYTHON - <<'PYEOF'
@@ -674,15 +728,8 @@ rep(p, "https://atom.io/packages/${this.pack.name}", "https://web.pulsar-edit.de
 PYEOF
 
 echo "==> Rebuilding native modules for Electron 29"
-if [ "$OS" = "Windows_Latest" ]; then
-  echo "==> Windows: clean watcher build + force rebuild to relink against Electron 29"
-  rm -rf node_modules/@atom/watcher/build node_modules/@atom/watcher/node_modules/nan/build 2>/dev/null || true
-  FORCE_REBUILD="--force"
-else
-  FORCE_REBUILD=""
-fi
 CFLAGS="-Wno-incompatible-pointer-types" CXXFLAGS="-Wno-incompatible-pointer-types" \
-  node node_modules/electron-rebuild/lib/src/cli.js $FORCE_REBUILD
+  node node_modules/electron-rebuild/lib/src/cli.js
 
 echo "==> Done"
 
