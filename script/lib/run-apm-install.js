@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const CONFIG = require('../config');
+const { withNativeBuildEnv } = require('./install-apm');
 
 function getApmCommand() {
   const apmCliPath = path.join(
@@ -24,14 +25,14 @@ function getApmCommand() {
 function runApmCli(args, options) {
   const opts = Object.assign(
     {
-      env: Object.assign({}, process.env, {
+      env: withNativeBuildEnv(Object.assign({}, process.env, {
         ATOM_RESOURCE_PATH: CONFIG.repositoryRootPath,
         // atom-package-manager prepends its bundled Node 12 bin to PATH, which
         // would make npm run native lifecycle scripts with ABI 72. Ask npm to
         // prepend the current Node (20) bin dir instead so native modules match
         // the toolchain that built this tree.
         npm_config_scripts_prepend_node_path: 'true'
-      }),
+      })),
       cwd: CONFIG.repositoryRootPath,
       stdio: 'inherit'
     },

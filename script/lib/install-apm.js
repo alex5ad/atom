@@ -7,6 +7,45 @@ const path = require('path');
 const CONFIG = require('../config');
 const { patchOnigurumaTree } = require('./patch-oniguruma');
 
+// Electron 29 headers are no longer published on the retired atom.io mirror,
+// and node-gyp 5's default URL for that mirror is dead. @electron/rebuild uses
+// this official headers mirror, which serves the exact node-gyp 5 URL shape
+// (<dist-url>/v<version>/node-v<version>-headers.tar.gz) plus SHASUMS256.txt.
+const ELECTRON_HEADERS_DISTURL = 'https://www.electronjs.org/headers';
+
+// npm 6's lifecycle honors npm_config_node_gyp (it only defaults it when
+// unset). Point it at a modern node-gyp so Electron's config.gypi
+// (USING_ELECTRON_CONFIG_GYPI, ABI 121) is handled correctly; node-gyp 5
+// builds against the wrong config and fails at compile time.
+function resolveNodeGypCli() {
+  const candidates = [
+    // Node-bundled npm 10 ships node-gyp 10.
+    path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js'),
+    path.join(CONFIG.repositoryRootPath, 'node_modules', 'node-gyp', 'bin', 'node-gyp.js'),
+    path.join(CONFIG.repositoryRootPath, 'script', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js'),
+  ];
+  for (const p of candidates) {
+    if (!fs.existsSync(p)) continue;
+    // Refuse old node-gyp 5 copies: they build against the host Node config
+    // and fail on Electron headers.
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(path.dirname(path.dirname(p)), 'package.json'), 'utf8'));
+      if (Number.parseInt(pkg.version, 10) >= 9) return p;
+    } catch (e) {
+      // Fall through and try the next candidate.
+    }
+  }
+  return null;
+}
+
+function withNativeBuildEnv(env) {
+  const nodeGyp = resolveNodeGypCli();
+  if (nodeGyp) env.npm_config_node_gyp = nodeGyp;
+  env.ATOM_ELECTRON_URL = ELECTRON_HEADERS_DISTURL;
+  env.npm_config_disturl = ELECTRON_HEADERS_DISTURL;
+  return env;
+}
+
 const NPM_CLI_CANDIDATES = [
   // Prefer the Node-bundled modern npm (npm 10 / node-gyp 10) so we avoid the
   // old npm 6 + node-gyp 5.1.0 stack that is incompatible with Python 3.11
@@ -190,7 +229,16 @@ function buildEnv() {
     env.CFLAGS = (env.CFLAGS || '') + ' -Wno-error=incompatible-pointer-types';
     env.CXXFLAGS = (env.CXXFLAGS || '') + ' -Wno-error=incompatible-pointer-types';
   }
-  return env;
+  // Node 20 headers use C++17 features (std::optional, std::remove_cv_t,
+  // std::enable_if_t, ...). AppleClang/MSVC default to C++14, so pass the
+  // standard explicitly when rebuilding apm's bundled natives on those
+  // toolchains. CXXFLAGS only; C compilers reject C++-only std flags.
+  if (process.platform === 'darwin') {
+    env.CXXFLAGS = (env.CXXFLAGS || '') + ' -std=c++17';
+  } else if (process.platform === 'win32') {
+    env.CXXFLAGS = (env.CXXFLAGS || '') + ' /std:c++17';
+  }
+  return withNativeBuildEnv(env);
 }
 
 function runNpm(cli, args, opts) {
@@ -251,3 +299,5 @@ module.exports = function(ci) {
 
 module.exports.upgradeNanTree = upgradeNanTree;
 module.exports.patchOnigurumaTree = patchOnigurumaTree;
+module.exports.withNativeBuildEnv = withNativeBuildEnv;
+module.exports.ELECTRON_HEADERS_DISTURL = ELECTRON_HEADERS_DISTURL;

@@ -307,6 +307,30 @@ const ONIG_SCANNER_C = [
   ],
 ];
 
+// Node 20 headers require C++17 (std::optional, std::remove_cv_t,
+// std::enable_if_t, ...). AppleClang/MSVC default to C++14, and oniguruma's
+// binding is compiled as C++, so add the standard explicitly per platform.
+const BINDING_GYP_MARKER = "      'direct_dependent_settings': {";
+const BINDING_GYP_CXX17 = [
+  '\n        [\'OS!="win"\', { \'cflags_cc\': [\'-std=c++17\'] }],',
+  '\n        [\'OS=="win"\', { \'cflags_cc\': [\'/std:c++17\'] }],',
+];
+
+function patchBindingGyp(file) {
+  if (!fs.existsSync(file)) return false;
+  const original = fs.readFileSync(file, 'utf8');
+  if (original.includes('-std=c++17') || original.includes('/std:c++17')) return false;
+  const markerIdx = original.indexOf(BINDING_GYP_MARKER);
+  if (markerIdx === -1) return false;
+  const conditionsIdx = original.lastIndexOf("'conditions': [", markerIdx);
+  if (conditionsIdx === -1) return false;
+  const closeIdx = original.indexOf('\n      ],', conditionsIdx);
+  if (closeIdx === -1) return false;
+  const patched = original.slice(0, closeIdx) + BINDING_GYP_CXX17.join('') + original.slice(closeIdx);
+  fs.writeFileSync(file, patched);
+  return true;
+}
+
 function patchOnigurumaTree(base) {
   const nm = path.join(base, 'node_modules');
   if (!fs.existsSync(nm)) return 0;
@@ -338,6 +362,7 @@ function patchOnigurumaTree(base) {
     if (apply(path.join(deps, 'enc', 'unicode.c'), UNICODE_C)) count++;
     if (apply(path.join(deps, 'regparse.c'), REG_PARSE_C)) count++;
     if (apply(path.join(dir, 'src', 'onig-scanner.cc'), ONIG_SCANNER_C)) count++;
+    if (patchBindingGyp(path.join(dir, 'binding.gyp'))) count++;
   }
   console.log(`oniguruma patches: ${count} file(s) across ${dirs.length} copy/copies in ${base}`);
   return count;
