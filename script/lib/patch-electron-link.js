@@ -148,8 +148,76 @@ function patchElectronLink() {
   return patched;
 }
 
+// electron-link 0.6.0 transforms modules with acorn 8.x at ecmaVersion 2020
+// (see file-require-transform.js). Modules using newer syntax (class fields,
+// static blocks, ES2021 logical assignment, numeric separators, ...) cannot
+// be parsed by that acorn and would abort snapshot generation with a SyntaxError.
+// Detect those up front using the identical acorn instance/options the transform
+// uses and exclude them from the snapshot (they are required at runtime instead).
+// This is a pure pre-check: any file it includes also passes the transform's
+// own parse, so it cannot introduce new transform failures.
+let cachedAcorn = null;
+let acornLookupTried = false;
+const syntaxCheckCache = new Map();
+
+function getAcorn() {
+  if (acornLookupTried) return cachedAcorn;
+  acornLookupTried = true;
+  const bases = [];
+  const addBase = base => { if (base) bases.push(base); };
+  try {
+    const electronLinkDir = path.dirname(require.resolve('electron-link'));
+    // Resolve acorn the same way electron-link's recast parser does, so the
+    // syntax check uses the identical parser/version as the transform.
+    const recastParser = require.resolve('recast/parsers/acorn', {
+      paths: [path.join(electronLinkDir, 'lib')]
+    });
+    addBase(path.dirname(recastParser));
+    addBase(path.join(electronLinkDir, 'lib'));
+    addBase(electronLinkDir);
+  } catch (e) { /* electron-link not installed */ }
+  addBase(path.join(__dirname, '..', 'node_modules'));
+  addBase(path.join(__dirname, '..', '..', 'node_modules'));
+  for (const base of bases) {
+    try {
+      cachedAcorn = require(require.resolve('acorn', { paths: [base] }));
+      break;
+    } catch (e) { /* try next base */ }
+  }
+  return cachedAcorn;
+}
+
+function hasUnsupportedSyntax(filePath) {
+  // Only .js is parsed by the transform; .json is wrapped into a module
+  // assignment (valid JS) before parsing, so it is not checked here.
+  if (path.extname(filePath) !== '.js') return false;
+  if (syntaxCheckCache.has(filePath)) return syntaxCheckCache.get(filePath);
+  let result = false;
+  const acorn = getAcorn();
+  if (acorn) {
+    let source;
+    try {
+      source = fs.readFileSync(filePath, 'utf8');
+    } catch (e) {
+      source = undefined; // can't read; let the transform surface the error
+    }
+    if (source !== undefined) {
+      try {
+        acorn.parse(source, { ecmaVersion: 2020, sourceType: 'script' });
+        result = false;
+      } catch (e) {
+        result = true;
+      }
+    }
+  }
+  syntaxCheckCache.set(filePath, result);
+  return result;
+}
+
 module.exports = patchElectronLink;
 module.exports.patchElectronLink = patchElectronLink;
+module.exports.hasUnsupportedSyntax = hasUnsupportedSyntax;
+module.exports.getAcorn = getAcorn;
 
 // Exposed for tests.
 module.exports.patchSource = patchSource;

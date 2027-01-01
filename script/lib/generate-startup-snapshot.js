@@ -1,7 +1,7 @@
 const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { patchElectronLink } = require('./patch-electron-link');
+const { patchElectronLink, hasUnsupportedSyntax } = require('./patch-electron-link');
 patchElectronLink();
 const electronLink = require('electron-link');
 const terser = require('terser');
@@ -259,7 +259,10 @@ module.exports = function(packagedAppPath) {
           ) ||
         // The startup-time script is used by both the renderer and the main process and having it in the
         // snapshot causes issues.
-        requiredModuleRelativePath === path.join('..', 'src', 'startup-time.js')
+        requiredModuleRelativePath === path.join('..', 'src', 'startup-time.js') ||
+        // Exclude modules whose syntax this electron-link/acorn (ES2020) cannot
+        // parse; they are required at runtime instead of aborting the build.
+        hasUnsupportedSyntax(requiredModulePath)
       );
     }
   }).then(({ snapshotScript }) => {
