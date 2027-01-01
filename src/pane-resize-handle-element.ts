@@ -1,4 +1,11 @@
+// @ts-check
+
 class PaneResizeHandleElement extends HTMLElement {
+  overlay: HTMLElement | undefined;
+  isHorizontal: boolean;
+  prevModel: any;
+  nextModel: any;
+
   constructor() {
     super();
     this.resizePane = this.resizePane.bind(this);
@@ -25,17 +32,19 @@ class PaneResizeHandleElement extends HTMLElement {
     this.resizeStopped();
   }
 
-  resizeToFitContent() {
+  resizeToFitContent(): any {
     // clear flex-grow css style of both pane
-    if (this.previousSibling != null) {
-      this.previousSibling.model.setFlexScale(1);
+    const previousSibling = this.previousSibling as any;
+    const nextSibling = this.nextSibling as any;
+    if (previousSibling != null) {
+      previousSibling.model.setFlexScale(1);
     }
-    return this.nextSibling != null
-      ? this.nextSibling.model.setFlexScale(1)
+    return nextSibling != null
+      ? nextSibling.model.setFlexScale(1)
       : undefined;
   }
 
-  resizeStarted(e) {
+  resizeStarted(e: MouseEvent): void {
     e.stopPropagation();
     if (!this.overlay) {
       this.overlay = document.createElement('div');
@@ -47,7 +56,7 @@ class PaneResizeHandleElement extends HTMLElement {
     document.addEventListener('mouseup', this.resizeStopped);
   }
 
-  resizeStopped() {
+  resizeStopped(): void {
     document.removeEventListener('mousemove', this.resizePane);
     document.removeEventListener('mouseup', this.resizeStopped);
     if (this.overlay) {
@@ -56,14 +65,18 @@ class PaneResizeHandleElement extends HTMLElement {
     }
   }
 
-  calcRatio(ratio1, ratio2, total) {
+  calcRatio(
+    ratio1: number,
+    ratio2: number,
+    total: number
+  ): [number, number] {
     const allRatio = ratio1 + ratio2;
     return [(total * ratio1) / allRatio, (total * ratio2) / allRatio];
   }
 
-  setFlexGrow(prevSize, nextSize) {
-    this.prevModel = this.previousSibling.model;
-    this.nextModel = this.nextSibling.model;
+  setFlexGrow(prevSize: number, nextSize: number): void {
+    this.prevModel = (this.previousSibling as any).model;
+    this.nextModel = (this.nextSibling as any).model;
     const totalScale =
       this.prevModel.getFlexScale() + this.nextModel.getFlexScale();
     const flexGrows = this.calcRatio(prevSize, nextSize, totalScale);
@@ -71,24 +84,26 @@ class PaneResizeHandleElement extends HTMLElement {
     this.nextModel.setFlexScale(flexGrows[1]);
   }
 
-  fixInRange(val, minValue, maxValue) {
+  fixInRange(val: number, minValue: number, maxValue: number): number {
     return Math.min(Math.max(val, minValue), maxValue);
   }
 
-  resizePane({ clientX, clientY, which }) {
+  resizePane({ clientX, clientY, which }: MouseEvent): void {
     if (which !== 1) {
       return this.resizeStopped();
     }
-    if (this.previousSibling == null || this.nextSibling == null) {
+    const previousSibling = this.previousSibling as any;
+    const nextSibling = this.nextSibling as any;
+    if (previousSibling == null || nextSibling == null) {
       return this.resizeStopped();
     }
 
     if (this.isHorizontal) {
       const totalWidth =
-        this.previousSibling.clientWidth + this.nextSibling.clientWidth;
+        previousSibling.clientWidth + nextSibling.clientWidth;
       // get the left and right width after move the resize view
       let leftWidth =
-        clientX - this.previousSibling.getBoundingClientRect().left;
+        clientX - previousSibling.getBoundingClientRect().left;
       leftWidth = this.fixInRange(leftWidth, 0, totalWidth);
       const rightWidth = totalWidth - leftWidth;
       // set the flex grow by the ratio of left width and right width
@@ -96,9 +111,9 @@ class PaneResizeHandleElement extends HTMLElement {
       this.setFlexGrow(leftWidth, rightWidth);
     } else {
       const totalHeight =
-        this.previousSibling.clientHeight + this.nextSibling.clientHeight;
+        previousSibling.clientHeight + nextSibling.clientHeight;
       let topHeight =
-        clientY - this.previousSibling.getBoundingClientRect().top;
+        clientY - previousSibling.getBoundingClientRect().top;
       topHeight = this.fixInRange(topHeight, 0, totalHeight);
       const bottomHeight = totalHeight - topHeight;
       this.setFlexGrow(topHeight, bottomHeight);

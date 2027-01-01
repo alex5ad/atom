@@ -1,9 +1,15 @@
 'use strict';
 
+// @ts-check
+
 const { createFocusTrap } = require('focus-trap');
 const { CompositeDisposable } = require('event-kit');
 
 class PanelContainerElement extends HTMLElement {
+  subscriptions: any;
+  model: any;
+  viewRegistry: any;
+
   constructor() {
     super();
     this.subscriptions = new CompositeDisposable();
@@ -67,7 +73,12 @@ class PanelContainerElement extends HTMLElement {
       );
 
       if (panel.autoFocus) {
-        const focusOptions = {
+        const focusOptions: {
+          fallbackFocus: HTMLElement;
+          escapeDeactivates: boolean;
+          delayInitialFocus: boolean;
+          initialFocus?: any;
+        } = {
           // focus-trap will attempt to give focus to the first tabbable element
           // on activation. If there aren't any tabbable elements,
           // give focus to the panel element itself

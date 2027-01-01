@@ -1,6 +1,12 @@
 const { CompositeDisposable } = require('event-kit');
 
+// @ts-check
+
 class PaneContainerElement extends HTMLElement {
+  subscriptions: any;
+  model: any;
+  views: any;
+
   constructor() {
     super();
     this.subscriptions = new CompositeDisposable();
@@ -23,7 +29,9 @@ class PaneContainerElement extends HTMLElement {
   }
 
   rootChanged(root) {
-    const focusedElement = this.hasFocus() ? document.activeElement : null;
+    const focusedElement = this.hasFocus()
+      ? (document.activeElement as HTMLElement | null)
+      : null;
     if (this.firstChild != null) {
       this.firstChild.remove();
     }

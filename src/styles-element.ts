@@ -1,6 +1,20 @@
+// @ts-check
+
+interface StyleElement extends HTMLElement {
+  sourcePath?: string;
+  context?: string;
+  priority?: number;
+}
+
 const { Emitter, CompositeDisposable } = require('event-kit');
 
 class StylesElement extends HTMLElement {
+  subscriptions: any;
+  emitter: any;
+  styleElementClonesByOriginalElement: WeakMap<StyleElement, StyleElement>;
+  context: string | null | undefined;
+  styleManager: any;
+
   constructor() {
     super();
     this.subscriptions = new CompositeDisposable();
@@ -96,7 +110,7 @@ class StylesElement extends HTMLElement {
 
     const { priority } = styleElement;
     if (priority != null) {
-      for (let child of this.children) {
+      for (const child of Array.from(this.children) as StyleElement[]) {
         if (child.priority > priority) {
           insertBefore = child;
           break;
