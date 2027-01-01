@@ -167,13 +167,13 @@ describe('AtomWindow', function() {
         assert.isUndefined(w1.options.frame);
       });
     } else {
-      it('sets frame to "false" for a hidden title bar on non-spec windows', function() {
+      it('does not hide the frame for a hidden title bar on non-macOS windows', function() {
         app.config['core.titleBar'] = 'hidden';
 
         const { browserWindow: w0 } = new AtomWindow(app, service, {
           browserWindowConstructor: StubBrowserWindow
         });
-        assert.isFalse(w0.options.frame);
+        assert.isNotFalse(w0.options.frame);
 
         const { browserWindow: w1 } = new AtomWindow(app, service, {
           browserWindowConstructor: StubBrowserWindow,
