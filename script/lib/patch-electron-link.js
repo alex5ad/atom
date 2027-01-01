@@ -150,12 +150,14 @@ function patchElectronLink() {
 
 // electron-link 0.6.0 transforms modules with acorn 8.x at ecmaVersion 2020
 // (see file-require-transform.js). Modules using newer syntax (class fields,
-// static blocks, ES2021 logical assignment, numeric separators, ...) cannot
-// be parsed by that acorn and would abort snapshot generation with a SyntaxError.
-// Detect those up front using the identical acorn instance/options the transform
-// uses and exclude them from the snapshot (they are required at runtime instead).
-// This is a pure pre-check: any file it includes also passes the transform's
-// own parse, so it cannot introduce new transform failures.
+// static blocks, ES2021 logical assignment, numeric separators, ESM syntax)
+// cannot be parsed by that acorn and would abort snapshot generation with a
+// SyntaxError. Detect those up front with the identical acorn instance/options
+// the transform uses and exclude them from the snapshot (they are required at
+// runtime instead). This is a pure pre-check: any file it includes also passes
+// the transform's own parse, so it cannot introduce new transform failures.
+// (ast-types/recast failures on otherwise-parseable files were verified to be
+// confined to dev/test tooling that is not in the app bundle.)
 let cachedAcorn = null;
 let acornLookupTried = false;
 const syntaxCheckCache = new Map();

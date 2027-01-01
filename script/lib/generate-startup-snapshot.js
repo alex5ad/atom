@@ -260,8 +260,9 @@ module.exports = function(packagedAppPath) {
         // The startup-time script is used by both the renderer and the main process and having it in the
         // snapshot causes issues.
         requiredModuleRelativePath === path.join('..', 'src', 'startup-time.js') ||
-        // Exclude modules whose syntax this electron-link/acorn (ES2020) cannot
-        // parse; they are required at runtime instead of aborting the build.
+        // Exclude modules this electron-link/acorn (ES2020) cannot parse (newer
+        // syntax such as class fields or ES2021); they are required at runtime
+        // instead of aborting the build.
         hasUnsupportedSyntax(requiredModulePath)
       );
     }
