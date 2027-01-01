@@ -32,7 +32,7 @@ function runApmCli(args, options) {
         // prepend the current Node (20) bin dir instead so native modules match
         // the toolchain that built this tree.
         npm_config_scripts_prepend_node_path: 'true'
-      })),
+      }), { electron: true }),
       cwd: CONFIG.repositoryRootPath,
       stdio: 'inherit'
     },

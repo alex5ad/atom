@@ -38,11 +38,18 @@ function resolveNodeGypCli() {
   return null;
 }
 
-function withNativeBuildEnv(env) {
+function withNativeBuildEnv(env, opts) {
+  opts = opts || {};
   const nodeGyp = resolveNodeGypCli();
   if (nodeGyp) env.npm_config_node_gyp = nodeGyp;
-  env.ATOM_ELECTRON_URL = ELECTRON_HEADERS_DISTURL;
-  env.npm_config_disturl = ELECTRON_HEADERS_DISTURL;
+  // Only Electron-targeted native modules use the Electron headers mirror;
+  // the apm tree itself is built against the host Node 20 headers (node-gyp's
+  // default dist-url). Pointing it at the Electron mirror makes node-gyp
+  // download a non-existent Node-headers tarball.
+  if (opts.electron) {
+    env.ATOM_ELECTRON_URL = ELECTRON_HEADERS_DISTURL;
+    env.npm_config_disturl = ELECTRON_HEADERS_DISTURL;
+  }
   return env;
 }
 
