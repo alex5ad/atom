@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const CONFIG = require('../config');
+const { patchOnigurumaTree } = require('./patch-oniguruma');
 
 const NPM_CLI_CANDIDATES = [
   // Prefer the Node-bundled modern npm (npm 10 / node-gyp 10) so we avoid the
@@ -100,6 +101,75 @@ function patchGypInputPy() {
   console.log('gyp input.py patches:', count);
 }
 
+function upgradeNanTree(base, cli) {
+  const nm = path.join(base, 'node_modules');
+  if (!fs.existsSync(nm)) return 0;
+
+  const readVersion = (p) => {
+    try { return JSON.parse(fs.readFileSync(path.join(p, 'package.json'), 'utf8')).version; }
+    catch (e) { return ''; }
+  };
+  const isModern = (v) => /^2\.(2[1-9]|[3-9]\d)/.test(v || '');
+
+  // Prefer an existing modern top-level nan; otherwise fetch one into a temp
+  // dir so we never mutate apm's dependency tree during the install.
+  const existing = path.join(nm, 'nan');
+  let source = null;
+  if (fs.existsSync(path.join(existing, 'package.json')) && isModern(readVersion(existing))) {
+    source = existing;
+  }
+
+  let tmp = null;
+  if (!source) {
+    tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'atom-nan-'));
+    try {
+      runNpm(cli, ['install', 'nan@2.30.0', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', tmp], { cwd: base });
+      const cand = path.join(tmp, 'node_modules', 'nan');
+      if (fs.existsSync(path.join(cand, 'package.json')) && isModern(readVersion(cand))) source = cand;
+    } catch (e) {
+      console.warn('nan upgrade failed:', e.message);
+    }
+  }
+
+  if (!source) {
+    console.warn('Skipping nested nan upgrade: no modern nan available');
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+    return 0;
+  }
+
+  // apm (atom-package-manager) ships old nested nan copies that use the
+  // removed v8::AccessorSignature API; replace them with the modern nan
+  // (nan has no runtime deps, so a plain copy is safe).
+  let count = 0;
+  (function walk(dir) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (e) {
+      return;
+    }
+    for (const ent of entries) {
+      if (!ent.isDirectory()) continue;
+      const p = path.join(dir, ent.name);
+      if (ent.name === 'node_modules') { walk(p); continue; }
+      if (ent.name === 'nan' && p !== source && fs.existsSync(path.join(p, 'package.json'))) {
+        try {
+          fs.rmSync(p, { recursive: true, force: true });
+          fs.cpSync(source, p, { recursive: true });
+          count++;
+          console.log('upgraded nested nan:', p);
+        } catch (e) {
+          console.warn('nan copy failed:', p, e.message);
+        }
+      }
+      walk(p);
+    }
+  })(nm);
+
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  return count;
+}
+
 function resolveNpmCli() {
   for (const p of NPM_CLI_CANDIDATES) {
     if (fs.existsSync(p)) return p;
@@ -151,6 +221,11 @@ module.exports = function(ci) {
   // (prebuild-install for the wrong ABI is a common failure), then rebuild
   // native deps from source with the patched node-gyp.
   runNpm(cli, ['--global-style', '--loglevel=error', '--ignore-scripts', ci ? 'ci' : 'install']);
+  // apm ships nested oniguruma 7.2.1 (unprototyped callbacks) and old nan
+  // copies that fail to compile against Node 20/Electron 29 headers. Patch
+  // them before the rebuild; patch-native-modules.sh handles the root tree.
+  patchOnigurumaTree(CONFIG.apmRootPath);
+  upgradeNanTree(CONFIG.apmRootPath, cli);
   runNpm(cli, ['--global-style', '--loglevel=error', 'rebuild']);
 
   // Run apm's own postinstall if present (NO_APM_DEDUPE is set in CI).
@@ -163,3 +238,6 @@ module.exports = function(ci) {
     console.warn('apm postinstall skipped/failed:', e.message);
   }
 };
+
+module.exports.upgradeNanTree = upgradeNanTree;
+module.exports.patchOnigurumaTree = patchOnigurumaTree;
