@@ -12,34 +12,47 @@ const NPM_CLI_CANDIDATES = [
   path.join(CONFIG.apmRootPath, 'node_modules', 'atom-package-manager', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
 ];
 
+const CLONE = '(JSON.parse(JSON.stringify(process.config)))';
+
+function parses(code) {
+  try { new Function(code); return true; } catch (e) { return false; }
+}
+
 function patchNodeGypConfigure(file) {
   if (!fs.existsSync(file)) return false;
-  let c = fs.readFileSync(file, 'utf8');
-  if (c.includes('/* atom-patched-config-clone */')) return false;
-  const before = c;
+  const original = fs.readFileSync(file, 'utf8');
+  if (original.indexOf('JSON.parse(JSON.stringify(process.config))') !== -1) return false;
 
-  // node-gyp v5 crashes on Node 20+ because process.config is frozen and it
-  // tries to assign properties like `cflags`. Deep-clone before mutation.
-  c = c.replace(
-    /(var|let|const)\s+config\s*=\s*process\.config\s*;?/g,
-    '$1 config = JSON.parse(JSON.stringify(process.config)); /* atom-patched-config-clone */'
-  );
+  // Split off an optional shebang so validation/writing keeps it intact.
+  let shebang = '';
+  let body = original;
+  const sb = body.match(/^#!.*\n/);
+  if (sb) { shebang = sb[0]; body = body.slice(sb[0].length); }
 
-  if (c === before) {
-    // Fallback: inject a clone right after createConfigFile's opening brace and
-    // rebind any direct `config = process.config` assignments.
-    c = c.replace(
-      /function\s+createConfigFile\s*\([^)]*\)\s*\{/,
-      'function createConfigFile (version, dir, targetName, argv, runtime) {\n  /* atom-patched */ var __atom_config = JSON.parse(JSON.stringify(process.config));'
-    );
-    c = c.replace(/\bconfig\s*=\s*process\.config\b/g, 'config = __atom_config');
+  const transforms = [
+    // Rewrite the `config = process.config` assignment into a deep clone,
+    // preserving any `|| default` tail (and avoiding the earlier `||` syntax
+    // break by capturing/reattaching it).
+    (s) => s.replace(
+      /(var|let|const)\s+config\s*=\s*process\.config(\s*\|\|[^\n;]*)?/g,
+      '$1 config = ' + CLONE + '$2'
+    ),
+    // Fallback: replace the token itself (preserves any trailing `|| ...`).
+    (s) => s.split('process.config').join(CLONE),
+  ];
+
+  let out = null;
+  for (const t of transforms) {
+    const candidate = t(body);
+    if (candidate !== body && parses(candidate)) { out = candidate; break; }
   }
 
-  if (c !== before) {
-    fs.writeFileSync(file, c);
-    return true;
+  if (!out) {
+    console.warn('Skipping node-gyp patch (could not patch safely):', file);
+    return false;
   }
-  return false;
+  fs.writeFileSync(file, shebang + out);
+  return true;
 }
 
 function patchAllNodeGyp() {
