@@ -24,6 +24,10 @@ Recommends: /usr/bin/lsb_release
 <%= description %>
 
 %install
+# The build script stages Atom/, icons/, atom.sh, atom.desktop and the
+# policy file directly under %{_builddir}. rpmbuild runs %install in a
+# per-version subdirectory, so move to the staged root before copying.
+cd "%{_builddir}"
 mkdir -p "%{buildroot}/<%= installDir %>/share/<%= appFileName %>/"
 cp -r "<%= appName %>"/* "%{buildroot}/<%= installDir %>/share/<%= appFileName %>/"
 mkdir -p "%{buildroot}/<%= installDir %>/bin/"
