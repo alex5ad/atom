@@ -129,19 +129,18 @@ describe('FileRecoveryService', function() {
       // Copy files to be recovered before mocking fs.createWriteStream
       await recoveryService.willSavePath(mockWindow, filePath);
 
-      // Stub out fs.createWriteStream so that we can return a fake error when
-      // attempting to copy the recovered file to its original location
-      var fakeEmitter = new EventEmitter();
-      var onStub = spies.stub(fakeEmitter, 'on');
-      onStub
-        .withArgs('error')
-        .yields(new Error('Nope'))
-        .returns(fakeEmitter);
-      onStub.withArgs('open').returns(fakeEmitter);
+      // Stub out fs.createWriteStream so that the copy back to the original
+      // location fails asynchronously. Emitting the error on a later tick lets
+      // the service attach its error listener first, without relying on
+      // per-event stubbing behavior that changed between sinon versions.
+      var fakeWriteStream = new EventEmitter();
       spies
         .stub(fsreal, 'createWriteStream')
         .withArgs(filePath)
-        .returns(fakeEmitter);
+        .callsFake(() => {
+          setImmediate(() => fakeWriteStream.emit('error', new Error('Nope')));
+          return fakeWriteStream;
+        });
 
       await recoveryService.didCrashWindow(mockWindow);
       let recoveryFiles = fs.listTreeSync(recoveryDirectory);
