@@ -147,6 +147,236 @@ open(p, 'w').write(c)
 p = 'node_modules/oniguruma/deps/onig/st.c'
 c = open(p).read()
 c = c.replace('    int (*func)();', '    int (*func)(st_data_t, st_data_t, st_data_t);')
+# Fix numcmp/numhash declarations and definitions to st_data_t (were long)
+c = c.replace('static int numcmp(long, long);', 'static int numcmp(st_data_t, st_data_t);')
+c = c.replace('static int numhash(long);', 'static int numhash(st_data_t);')
+c = c.replace('''numcmp(x, y)
+    long x, y;''', '''numcmp(x, y)
+    st_data_t x, y;''')
+c = c.replace('''numhash(n)
+    long n;''', '''numhash(n)
+    st_data_t n;''')
+# Add strcomp/strhash wrappers and use them in type_strhash (strcmp/strhash had
+# incompatible signatures vs the st_data_t hash type)
+c = c.replace('''/* extern int strcmp(const char *, const char *); */
+static int strhash(const char *);
+static struct st_hash_type type_strhash = {
+    strcmp,
+    strhash,
+};''', '''static int strhash(const char *);
+static int strcomp(st_data_t a, st_data_t b) {
+    return strcmp((const char *)a, (const char *)b);
+}
+static int strhash_wrapper(st_data_t s) {
+    return strhash((const char *)s);
+}
+static struct st_hash_type type_strhash = {
+    strcomp,
+    strhash_wrapper,
+};''')
+open(p, 'w').write(c)
+PYEOF
+
+echo "==> oniguruma: fix compare/hash signatures in unicode.c and regparse.c"
+$PYTHON - <<'PYEOF'
+p = 'node_modules/oniguruma/deps/onig/enc/unicode.c'
+c = open(p).read()
+c = c.replace('''code2_cmp(OnigCodePoint* x, OnigCodePoint* y)
+{
+  if (x[0] == y[0] && x[1] == y[1]) return 0;
+  return 1;
+}''', '''code2_cmp(st_data_t x, st_data_t y)
+{
+  OnigCodePoint* a = (OnigCodePoint* )x;
+  OnigCodePoint* b = (OnigCodePoint* )y;
+  if (a[0] == b[0] && a[1] == b[1]) return 0;
+  return 1;
+}''')
+c = c.replace('''code2_hash(OnigCodePoint* x)
+{
+  return (int )(x[0] + x[1]);
+}''', '''code2_hash(st_data_t x)
+{
+  OnigCodePoint* a = (OnigCodePoint* )x;
+  return (int )(a[0] + a[1]);
+}''')
+c = c.replace('''code3_cmp(OnigCodePoint* x, OnigCodePoint* y)
+{
+  if (x[0] == y[0] && x[1] == y[1] && x[2] == y[2]) return 0;
+  return 1;
+}''', '''code3_cmp(st_data_t x, st_data_t y)
+{
+  OnigCodePoint* a = (OnigCodePoint* )x;
+  OnigCodePoint* b = (OnigCodePoint* )y;
+  if (a[0] == b[0] && a[1] == b[1] && a[2] == b[2]) return 0;
+  return 1;
+}''')
+c = c.replace('''code3_hash(OnigCodePoint* x)
+{
+  return (int )(x[0] + x[1] + x[2]);
+}''', '''code3_hash(st_data_t x)
+{
+  OnigCodePoint* a = (OnigCodePoint* )x;
+  return (int )(a[0] + a[1] + a[2]);
+}''')
+open(p, 'w').write(c)
+
+p = 'node_modules/oniguruma/deps/onig/regparse.c'
+c = open(p).read()
+c = c.replace('''str_end_cmp(st_str_end_key* x, st_str_end_key* y)
+{
+  UChar *p, *q;
+  int c;
+
+  if ((x->end - x->s) != (y->end - y->s))
+    return 1;
+
+  p = x->s;
+  q = y->s;
+  while (p < x->end) {''', '''str_end_cmp(st_data_t x, st_data_t y)
+{
+  st_str_end_key* a = (st_str_end_key* )x;
+  st_str_end_key* b = (st_str_end_key* )y;
+  UChar *p, *q;
+  int c;
+
+  if ((a->end - a->s) != (b->end - b->s))
+    return 1;
+
+  p = a->s;
+  q = b->s;
+  while (p < a->end) {''')
+c = c.replace('''str_end_hash(st_str_end_key* x)
+{
+  UChar *p;
+  int val = 0;
+
+  p = x->s;
+  while (p < x->end) {''', '''str_end_hash(st_data_t x)
+{
+  st_str_end_key* key = (st_str_end_key* )x;
+  UChar *p;
+  int val = 0;
+
+  p = key->s;
+  while (p < key->end) {''')
+c = c.replace('''i_free_name_entry(UChar* key, NameEntry* e, void* arg ARG_UNUSED)
+{
+  xfree(e->name);
+  if (IS_NOT_NULL(e->back_refs)) xfree(e->back_refs);
+  xfree(key);
+  xfree(e);''', '''i_free_name_entry(st_data_t key, st_data_t e, st_data_t arg ARG_UNUSED)
+{
+  NameEntry* ne = (NameEntry* )e;
+  xfree(ne->name);
+  if (IS_NOT_NULL(ne->back_refs)) xfree(ne->back_refs);
+  xfree((void* )key);
+  xfree(ne);''')
+c = c.replace('''i_names(UChar* key ARG_UNUSED, NameEntry* e, INamesArg* arg)
+{
+  int r = (*(arg->func))(e->name,
+                         e->name + e->name_len,
+                         e->back_num,
+			 (e->back_num > 1 ? e->back_refs : &(e->back_ref1)),
+			 arg->reg, arg->arg);
+  if (r != 0) {
+    arg->ret = r;''', '''i_names(st_data_t key ARG_UNUSED, st_data_t e, st_data_t arg)
+{
+  NameEntry* ne = (NameEntry* )e;
+  INamesArg* a = (INamesArg* )arg;
+  int r = (*(a->func))(ne->name,
+                         ne->name + ne->name_len,
+                         ne->back_num,
+			 (ne->back_num > 1 ? ne->back_refs : &(ne->back_ref1)),
+			 a->reg, a->arg);
+  if (r != 0) {
+    a->ret = r;''')
+c = c.replace('''i_renumber_name(UChar* key ARG_UNUSED, NameEntry* e, GroupNumRemap* map)
+{
+  int i;
+
+  if (e->back_num > 1) {
+    for (i = 0; i < e->back_num; i++) {
+      e->back_refs[i] = map[e->back_refs[i]].new_val;
+    }
+  }
+  else if (e->back_num == 1) {
+    e->back_ref1 = map[e->back_ref1].new_val;
+  }''', '''i_renumber_name(st_data_t key ARG_UNUSED, st_data_t e, st_data_t map)
+{
+  NameEntry* ne = (NameEntry* )e;
+  GroupNumRemap* m = (GroupNumRemap* )map;
+  int i;
+
+  if (ne->back_num > 1) {
+    for (i = 0; i < ne->back_num; i++) {
+      ne->back_refs[i] = m[ne->back_refs[i]].new_val;
+    }
+  }
+  else if (ne->back_num == 1) {
+    ne->back_ref1 = m[ne->back_ref1].new_val;
+  }''')
+c = c.replace('''type_cclass_cmp(type_cclass_key* x, type_cclass_key* y)
+{
+  if (x->type != y->type) return 1;
+  if (x->enc  != y->enc)  return 1;
+  if (x->not  != y->not)  return 1;
+  return 0;
+}''', '''type_cclass_cmp(st_data_t x, st_data_t y)
+{
+  type_cclass_key* a=(type_cclass_key*)x;
+  type_cclass_key* b=(type_cclass_key*)y;
+  if (a->type != b->type) return 1;
+  if (a->enc  != b->enc)  return 1;
+  if (a->not  != b->not)  return 1;
+  return 0;
+}''')
+c = c.replace('''type_cclass_hash(type_cclass_key* key)
+{''', '''type_cclass_hash(st_data_t key)
+{
+  type_cclass_key* k=(type_cclass_key*)key;''')
+# fix key-> references inside type_cclass_hash to use k->
+c = c.replace('''  p = (UChar* )&(key->enc);
+  for (i = 0; i < (int )sizeof(key->enc); i++) {
+    val = val * 997 + (int )*p++;
+  }
+
+  p = (UChar* )(&key->type);
+  for (i = 0; i < (int )sizeof(key->type); i++) {
+    val = val * 997 + (int )*p++;
+  }
+
+  val += key->not;''', '''  p = (UChar* )&(k->enc);
+  for (i = 0; i < (int )sizeof(k->enc); i++) {
+    val = val * 997 + (int )*p++;
+  }
+
+  p = (UChar* )(&k->type);
+  for (i = 0; i < (int )sizeof(k->type); i++) {
+    val = val * 997 + (int )*p++;
+  }
+
+  val += k->not;''')
+c = c.replace('''i_free_shared_class(type_cclass_key* key, Node* node, void* arg ARG_UNUSED)
+{
+  if (IS_NOT_NULL(node)) {
+    CClassNode* cc = NCCLASS(node);
+    if (IS_NOT_NULL(cc->mbuf)) xfree(cc->mbuf);
+    xfree(node);
+  }
+
+  if (IS_NOT_NULL(key)) xfree(key);''', '''i_free_shared_class(st_data_t key, st_data_t node, st_data_t arg ARG_UNUSED)
+{
+  type_cclass_key* k = (type_cclass_key* )key;
+  Node* n = (Node* )node;
+  (void)n; (void)arg;
+  if (IS_NOT_NULL(n)) {
+    CClassNode* cc = NCCLASS(n);
+    if (IS_NOT_NULL(cc->mbuf)) xfree(cc->mbuf);
+    xfree(n);
+  }
+
+  if (IS_NOT_NULL(k)) xfree(k);''')
 open(p, 'w').write(c)
 PYEOF
 
