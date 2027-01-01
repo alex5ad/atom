@@ -112,7 +112,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./atom.sh --dev > /tmp/atom-smoke.log 2>&1 & pid=$!
+          script/run-dev.sh > /tmp/atom-smoke.log 2>&1 & pid=$!
           sleep 25
           if kill -0 $pid 2>/dev/null; then
             echo "Atom stayed up for smoke window"

@@ -674,8 +674,15 @@ rep(p, "https://atom.io/packages/${this.pack.name}", "https://web.pulsar-edit.de
 PYEOF
 
 echo "==> Rebuilding native modules for Electron 29"
+if [ "$OS" = "Windows_Latest" ]; then
+  echo "==> Windows: clean watcher build + force rebuild to relink against Electron 29"
+  rm -rf node_modules/@atom/watcher/build node_modules/@atom/watcher/node_modules/nan/build 2>/dev/null || true
+  FORCE_REBUILD="--force"
+else
+  FORCE_REBUILD=""
+fi
 CFLAGS="-Wno-incompatible-pointer-types" CXXFLAGS="-Wno-incompatible-pointer-types" \
-  node node_modules/electron-rebuild/lib/src/cli.js
+  node node_modules/electron-rebuild/lib/src/cli.js $FORCE_REBUILD
 
 echo "==> Done"
 
