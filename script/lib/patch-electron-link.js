@@ -149,15 +149,17 @@ function patchElectronLink() {
 }
 
 // electron-link 0.6.0 transforms modules with acorn 8.x at ecmaVersion 2020
-// (see file-require-transform.js). Modules using newer syntax (class fields,
-// static blocks, ES2021 logical assignment, numeric separators, ESM syntax)
-// cannot be parsed by that acorn and would abort snapshot generation with a
-// SyntaxError. Detect those up front with the identical acorn instance/options
-// the transform uses and exclude them from the snapshot (they are required at
-// runtime instead). This is a pure pre-check: any file it includes also passes
-// the transform's own parse, so it cannot introduce new transform failures.
-// (ast-types/recast failures on otherwise-parseable files were verified to be
-// confined to dev/test tooling that is not in the app bundle.)
+// (see file-require-transform.js), and the resulting startup script is minified
+// by terser 3.x, whose parser only accepts syntax through ES2019: it rejects
+// optional chaining (?.), nullish coalescing (??), BigInt, numeric separators,
+// ES2021 logical assignment, and ES2022 class fields/static blocks. Any module
+// that fails the common denominator (ES2019) would therefore either abort the
+// transform or break snapshot minification, so detect those up front with
+// acorn 8.x at ecmaVersion 2019 and exclude them from the snapshot (they are
+// required at runtime instead). This is a pure pre-check: any file it includes
+// also passes both the transform's parse and terser's parse, so it cannot
+// introduce new failures. (ast-types/recast failures on otherwise-parseable
+// files were verified to be confined to dev/test tooling not in the app bundle.)
 let cachedAcorn = null;
 let acornLookupTried = false;
 const syntaxCheckCache = new Map();
@@ -205,7 +207,7 @@ function hasUnsupportedSyntax(filePath) {
     }
     if (source !== undefined) {
       try {
-        acorn.parse(source, { ecmaVersion: 2020, sourceType: 'script' });
+        acorn.parse(source, { ecmaVersion: 2019, sourceType: 'script' });
         result = false;
       } catch (e) {
         result = true;
