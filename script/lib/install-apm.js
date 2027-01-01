@@ -69,6 +69,30 @@ function patchAllNodeGyp() {
   }
 }
 
+function patchGypInputPy() {
+  // node-gyp 5.1.0's bundled gyp uses Python 2-era 'rU' mode, removed in
+  // Python 3.11. Patch those copies to 'r' so the rebuild works on 3.11.
+  const candidates = [
+    path.join(CONFIG.repositoryRootPath, 'script', 'node_modules', 'npm', 'node_modules', 'node-gyp', 'gyp', 'pylib', 'gyp', 'input.py'),
+    path.join(CONFIG.repositoryRootPath, 'script', 'node_modules', 'node-gyp', 'gyp', 'pylib', 'gyp', 'input.py'),
+    path.join(CONFIG.apmRootPath, 'node_modules', 'npm', 'node_modules', 'node-gyp', 'gyp', 'pylib', 'gyp', 'input.py'),
+    path.join(CONFIG.apmRootPath, 'node_modules', 'atom-package-manager', 'node_modules', 'npm', 'node_modules', 'node-gyp', 'gyp', 'pylib', 'gyp', 'input.py'),
+    path.join(CONFIG.apmRootPath, 'node_modules', 'node-gyp', 'gyp', 'pylib', 'gyp', 'input.py'),
+  ];
+  let count = 0;
+  for (const f of candidates) {
+    if (!fs.existsSync(f)) continue;
+    let c = fs.readFileSync(f, 'utf8');
+    if (c.includes("'rU'")) {
+      c = c.replace(/['"]rU['"]/g, "'r'");
+      fs.writeFileSync(f, c);
+      count++;
+      console.log('Patched gyp input.py:', f);
+    }
+  }
+  console.log('gyp input.py patches:', count);
+}
+
 function resolveNpmCli() {
   for (const p of NPM_CLI_CANDIDATES) {
     if (fs.existsSync(p)) return p;
@@ -98,6 +122,7 @@ module.exports = function(ci) {
   }
   console.log('Installing apm');
   patchAllNodeGyp();
+  patchGypInputPy();
 
   const cli = resolveNpmCli();
   if (!cli) {
