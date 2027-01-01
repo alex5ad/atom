@@ -1,6 +1,8 @@
 const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { patchElectronLink } = require('./patch-electron-link');
+patchElectronLink();
 const electronLink = require('electron-link');
 const terser = require('terser');
 const CONFIG = require('../config');
