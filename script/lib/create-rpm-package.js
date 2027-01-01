@@ -120,7 +120,14 @@ module.exports = function(packagedAppPath) {
   );
 
   console.log(`Generating .rpm package from "${rpmPackageDirPath}"`);
-  spawnSync('rpmbuild', ['-ba', '--clean', rpmPackageSpecFilePath]);
+  // Use the same top directory we prepared, otherwise rpmbuild defaults to
+  // ~/.rpmbuild and the spec cannot find the staged Atom/icons/atom.sh files.
+  spawnSync('rpmbuild', [
+    '-ba',
+    '--clean',
+    `--define _topdir ${rpmPackageDirPath}`,
+    rpmPackageSpecFilePath
+  ]);
   for (let generatedArch of fs.readdirSync(rpmPackageRpmsDirPath)) {
     const generatedArchDirPath = path.join(
       rpmPackageRpmsDirPath,
