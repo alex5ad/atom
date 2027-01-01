@@ -9,6 +9,7 @@ const path = require('path');
 const CONFIG = require('../config');
 const backupNodeModules = require('./backup-node-modules');
 const patchSuperstring = require('./patch-superstring');
+const patchKeytar = require('./patch-keytar');
 const runApmInstall = require('./run-apm-install');
 
 require('colors');
@@ -52,6 +53,9 @@ module.exports = function() {
         // Patch Electron 29 / V8 compatibility into any nested superstring copies and rebuild
         // all native modules in this tree with a modern node-gyp (Electron 29 headers).
         patchSuperstring(rootPackagePath);
+        // keytar 4.13.0 ships nan@2.14.0, which cannot compile against
+        // Electron 29; swap in the root nan@2.30.0 before rebuilding.
+        patchKeytar(CONFIG.repositoryRootPath);
         childProcess.execFileSync(
           process.execPath,
           [
