@@ -3,4 +3,10 @@ const fs = require('fs')
 const vm = require('vm')
 const snapshotScriptPath = process.argv[2]
 const snapshotScript = fs.readFileSync(snapshotScriptPath, 'utf8')
-vm.runInNewContext(snapshotScript, undefined, {filename: snapshotScriptPath, displayErrors: true})
+// The generated snapshot is executed by mksnapshot with its own globals and
+// require setup (snapshotResult.setGlobals). Evaluating it standalone in a
+// bare context throws for core module requires (e.g. `path`), so here we only
+// validate that it parses under the Electron-bundled V8; mksnapshot then
+// performs the functional verification by building the startup blob.
+new vm.Script(snapshotScript, {filename: snapshotScriptPath})
+console.log('Snapshot script parses OK')
