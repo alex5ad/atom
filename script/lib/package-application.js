@@ -206,6 +206,9 @@ function setAtomHelperVersion(packagedAppPath) {
   // CFBundleVersion/CFBundleShortVersionString), so try Add then fall back to
   // Set, which overwrites an existing entry.
   for (const key of ['CFBundleVersion', 'CFBundleShortVersionString']) {
+    // The helper plist may or may not already contain the key, so try both
+    // Add (for missing keys) and Set (for existing keys), ignoring whichever
+    // one fails. At least one of them succeeds and sets the desired value.
     try {
       spawnSync('/usr/libexec/PlistBuddy', [
         '-c',
@@ -213,13 +216,17 @@ function setAtomHelperVersion(packagedAppPath) {
         helperPListPath
       ]);
     } catch (error) {
-      // Key already present; ignore and overwrite below.
+      // Key already present; ignore.
     }
-    spawnSync('/usr/libexec/PlistBuddy', [
-      '-c',
-      `Set ${key} string ${CONFIG.appMetadata.version}`,
-      helperPListPath
-    ]);
+    try {
+      spawnSync('/usr/libexec/PlistBuddy', [
+        '-c',
+        `Set ${key} string ${CONFIG.appMetadata.version}`,
+        helperPListPath
+      ]);
+    } catch (error) {
+      // Key was missing and Add handled it; ignore.
+    }
   }
 }
 

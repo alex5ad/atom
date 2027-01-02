@@ -9,8 +9,6 @@ const CONFIG = require('../config');
 
 module.exports = packagedAppPath => {
   const archSuffix = process.arch === 'ia32' ? '' : '-' + process.arch;
-  const updateUrlPrefix =
-    process.env.ATOM_UPDATE_URL_PREFIX || 'https://pulsar.packages.io';
   const options = {
     name: CONFIG.channelName,
     title: CONFIG.appName,
@@ -28,9 +26,6 @@ module.exports = packagedAppPath => {
     ),
     outputDirectory: CONFIG.buildOutputPath,
     noMsi: true,
-    remoteReleases: `${updateUrlPrefix}/api/updates${archSuffix}?version=${
-      CONFIG.computedAppVersion
-    }`,
     setupExe: `AtomSetup${process.arch === 'x64' ? '-x64' : ''}.exe`,
     setupIcon: path.join(
       CONFIG.repositoryRootPath,
