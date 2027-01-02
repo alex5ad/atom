@@ -6,6 +6,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" media="all" href="assets/application-fdd7f7650d8faa2d8ab54247e8408a2793f8123feccb414c159dbc4f0af7987f.css" data-turbolinks-track="true" />
   <style>
+    .hero-download .download-meta {
+      display: block;
+      margin-top: 0.65em;
+      font-size: 0.9em;
+      line-height: 1.4;
+      color: #6b655c;
+    }
+    .hero-download .download-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25em 0.9em;
+      margin-top: 0.55em;
+      font-size: 0.9em;
+      line-height: 1.4;
+    }
+    .hero-download .download-options:empty { display: none; }
+    .hero-download .download-options a {
+      color: #0078a8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .hero-download .download-options a:hover { color: #005a80; }
+  </style>
+  <style>
     .announcements-list { margin: 0; padding: 0; }
     .announcement { padding: 26px 0; border-top: 1px solid #efeae1; }
     .announcement:first-child { padding-top: 0; border-top: 0; }
@@ -105,11 +130,13 @@
 
 
     <li>
-      <span class="platform">Linux / macOS / Windows</span>
+      <span class="platform js-platform">Linux / macOS / Windows</span>
       <span class="support">Community-maintained revival &middot; Windows and Linux builds available &middot; macOS pending</span>
     </li>
     <li>
-      <a href="https://github.com/alex5ad/atom/releases/tag/v1.61.0" class="welcome-button js-download-button"><span class="octicon octicon-mark-github"></span>Download 1.61.0</a>
+      <a href="https://github.com/alex5ad/atom/releases/tag/v1.61.0" class="welcome-button js-download-button" aria-label="Download Atom 1.61.0"><span class="octicon octicon-mark-github" aria-hidden="true"></span><span class="js-download-label">Download 1.61.0</span></a>
+      <span class="download-meta js-download-meta"></span>
+      <div class="download-options js-download-options" aria-label="Alternative download formats"></div>
     </li>
 
 
@@ -344,5 +371,6 @@
   </div>
 </footer>
 
+  <script src="assets/platform-download.js?v=1"></script>
 </body>
 </html>
