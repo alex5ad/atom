@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-14-arm64, windows-2022]
+        os: [ubuntu-latest, macos-latest, windows-2022]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -164,7 +164,7 @@ jobs:
           set -euo pipefail
           missing=()
           core_missing=()
-          for platform in atom-ubuntu-latest atom-macos-14-arm64 atom-windows-2022; do
+          for platform in atom-ubuntu-latest atom-macos-latest atom-windows-2022; do
             if ! compgen -G "release-artifacts/$platform/*" > /dev/null; then
               missing+=("$platform")
             fi
