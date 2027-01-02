@@ -73,10 +73,20 @@ module.exports = packagedAppPath => {
   };
 
   console.log(`Creating Windows Installer for ${packagedAppPath}`);
-  return electronInstaller
-    .createWindowsInstaller(options)
-    .then(cleanUp, error => {
+  // Syncing the remote RELEASES index can fail in CI when the update host
+  // (pulsar.packages.io) is unreachable; retry without remote sync so the
+  // installer/nupkg are still produced.
+  const create = opts =>
+    electronInstaller.createWindowsInstaller(opts).then(cleanUp, error => {
       cleanUp();
       return Promise.reject(error);
     });
+  return create(options).catch(error => {
+    console.warn(
+      `Windows installer sync failed (${error && error.message}); retrying without remote release sync`
+    );
+    const fallbackOptions = Object.assign({}, options);
+    delete fallbackOptions.remoteReleases;
+    return create(fallbackOptions);
+  });
 };
