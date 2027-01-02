@@ -202,16 +202,25 @@ function setAtomHelperVersion(packagedAppPath) {
     'Info.plist'
   );
   console.log(`Setting Atom Helper Version for ${helperPListPath}`);
-  spawnSync('/usr/libexec/PlistBuddy', [
-    '-c',
-    `Add CFBundleVersion string ${CONFIG.appMetadata.version}`,
-    helperPListPath
-  ]);
-  spawnSync('/usr/libexec/PlistBuddy', [
-    '-c',
-    `Add CFBundleShortVersionString string ${CONFIG.appMetadata.version}`,
-    helperPListPath
-  ]);
+  // `Add` fails if the key already exists (newer Electron helpers ship with
+  // CFBundleVersion/CFBundleShortVersionString), so try Add then fall back to
+  // Set, which overwrites an existing entry.
+  for (const key of ['CFBundleVersion', 'CFBundleShortVersionString']) {
+    try {
+      spawnSync('/usr/libexec/PlistBuddy', [
+        '-c',
+        `Add ${key} string ${CONFIG.appMetadata.version}`,
+        helperPListPath
+      ]);
+    } catch (error) {
+      // Key already present; ignore and overwrite below.
+    }
+    spawnSync('/usr/libexec/PlistBuddy', [
+      '-c',
+      `Set ${key} string ${CONFIG.appMetadata.version}`,
+      helperPListPath
+    ]);
+  }
 }
 
 function chmodNodeFiles(packagedAppPath) {
