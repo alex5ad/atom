@@ -404,22 +404,22 @@ module.exports = function(packagedAppPath) {
       startupBlobDestinationPath = packagedAppPath;
     }
 
-    const snapshotBinaries = ['v8_context_snapshot.bin', 'snapshot_blob.bin'];
-    for (let snapshotBinary of snapshotBinaries) {
-      let destinationPath = path.join(
-        startupBlobDestinationPath,
-        snapshotBinary
-      );
-      if (
-        process.platform === 'darwin' &&
-        snapshotBinary === 'v8_context_snapshot.bin'
-      ) {
-        // TODO: check if we're building for arm64 and use the arm64 version of the binary
-        destinationPath = path.join(
-          startupBlobDestinationPath,
-          'v8_context_snapshot.x86_64.bin'
-        );
-      }
+    // electron-mksnapshot names the V8 context snapshot after the target
+    // architecture on macOS: v8_context_snapshot.arm64.bin or
+    // v8_context_snapshot.x86_64.bin. Copy that exact file into the framework
+    // Resources instead of assuming the x86_64 name (which broke arm64 builds).
+    const isDarwin = process.platform === 'darwin';
+    const v8ContextFileName = isDarwin
+      ? process.arch === 'arm64'
+        ? 'v8_context_snapshot.arm64.bin'
+        : 'v8_context_snapshot.x86_64.bin'
+      : 'v8_context_snapshot.bin';
+    const snapshotBinaries = [
+      { source: v8ContextFileName, destination: v8ContextFileName },
+      { source: 'snapshot_blob.bin', destination: 'snapshot_blob.bin' }
+    ];
+    for (let { source, destination } of snapshotBinaries) {
+      const destinationPath = path.join(startupBlobDestinationPath, destination);
       console.log(`Moving generated startup blob into "${destinationPath}"`);
       try {
         fs.unlinkSync(destinationPath);
@@ -429,7 +429,7 @@ module.exports = function(packagedAppPath) {
           throw err;
         }
       }
-      const sourcePath = path.join(CONFIG.buildOutputPath, snapshotBinary);
+      const sourcePath = path.join(CONFIG.buildOutputPath, source);
       if (!fs.existsSync(sourcePath)) {
         throw new Error(
           `mksnapshot did not produce expected snapshot blob: ${sourcePath}`
