@@ -11,20 +11,42 @@
     return ASSET_BASE + '/' + encodeURIComponent(name);
   }
 
+  function isMobileLike() {
+    var ua = navigator.userAgent || '';
+    var uaData = navigator.userAgentData;
+    var touchPoints = navigator.maxTouchPoints || 0;
+    var platform = navigator.platform || '';
+
+    if (/android|iphone|ipad|ipod/i.test(ua)) return true;
+    if (uaData && uaData.mobile) return true;
+    // iPadOS 13+ reports a desktop-class Macintosh UA; distinguish it with
+    // touch points rather than serving a macOS download.
+    if (
+      touchPoints > 1 &&
+      platform === 'MacIntel' &&
+      /mac os|macintosh/i.test(ua)
+    ) {
+      return true;
+    }
+    if (/tablet/i.test(ua)) return true;
+    return false;
+  }
+
   function detectPlatform() {
+    if (isMobileLike()) return 'mobile';
+
     var ua = navigator.userAgent || '';
     var platform = navigator.platform || '';
     var uaData = navigator.userAgentData;
     var os = (uaData && uaData.platform) || platform || ua;
 
-    // Mobile/ChromeOS are not desktop Atom targets; let the release page
-    // offer the platforms that are actually built.
-    if (/android|iphone|ipad|ipod/i.test(ua)) return 'other';
+    // ChromeOS is not a desktop Atom target; the release page offers the
+    // platforms that are actually built.
+    if (/chrome os|cros/i.test(os) || /cros/i.test(ua)) return 'other';
     if (/windows/i.test(os) || /windows/i.test(ua)) return 'windows';
     if (/mac os|macintosh|^macos/i.test(os) || /mac os|macintosh/i.test(ua)) {
       return 'macos';
     }
-    if (/chrome os|cros/i.test(os) || /cros/i.test(ua)) return 'other';
     if (/linux/i.test(os) || /linux/i.test(ua)) return 'linux';
     return 'other';
   }
@@ -59,7 +81,9 @@
             ? 'Linux'
             : kind === 'macos'
               ? 'macOS'
-              : 'Other';
+              : kind === 'mobile'
+                ? 'Mobile / tablet'
+                : 'Other';
     }
 
     if (options) options.innerHTML = '';
@@ -104,6 +128,18 @@
       setText(
         meta,
         'macOS · No .dmg yet — check the release page for updates.'
+      );
+      if (options) options.innerHTML = '';
+    } else if (kind === 'mobile') {
+      button.href = RELEASE_PAGE;
+      button.setAttribute(
+        'aria-label',
+        'Atom 1.61.0 release downloads'
+      );
+      setText(label, 'View release downloads');
+      setText(
+        meta,
+        'Atom is a desktop app for Windows, macOS, and Linux. Mobile/tablet devices can browse the release page.'
       );
       if (options) options.innerHTML = '';
     } else {
