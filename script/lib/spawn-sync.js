@@ -13,8 +13,11 @@ module.exports = function() {
   } else if (result.status !== 0) {
     if (result.stdout) console.error(result.stdout.toString());
     if (result.stderr) console.error(result.stderr.toString());
+    const commandString = [arguments[0]]
+      .concat(Array.isArray(arguments[1]) ? arguments[1] : [])
+      .join(' ');
     throw new Error(
-      `Command ${result.args.join(' ')} exited with code "${result.status}"`
+      `Command ${commandString} exited with code "${result.status}"`
     );
   } else {
     return result;

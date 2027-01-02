@@ -122,13 +122,12 @@ module.exports = function(packagedAppPath) {
   console.log(`Generating .rpm package from "${rpmPackageDirPath}"`);
   // Use the same top directory we prepared, otherwise rpmbuild defaults to
   // ~/.rpmbuild and the spec cannot find the staged Atom/icons/atom.sh files.
-  // Pass --define and the macro expression as separate argv entries; rpmbuild
-  // does not accept the whole "--define _topdir ..." string as one option.
+  // rpmbuild accepts either `--define "MACRO EXPR"` or `--define=MACRO EXPR`;
+  // the latter avoids argument-parsing differences across rpm versions.
   spawnSync('rpmbuild', [
     '-ba',
     '--clean',
-    '--define',
-    `_topdir ${rpmPackageDirPath}`,
+    `--define=_topdir ${rpmPackageDirPath}`,
     rpmPackageSpecFilePath
   ]);
   for (let generatedArch of fs.readdirSync(rpmPackageRpmsDirPath)) {
