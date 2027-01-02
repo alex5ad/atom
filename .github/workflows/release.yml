@@ -169,7 +169,7 @@ jobs:
               missing+=("$platform")
             fi
           done
-          for platform in atom-ubuntu-latest atom-windows-2022; do
+          for platform in atom-ubuntu-latest atom-macos-latest atom-windows-2022; do
             if ! compgen -G "release-artifacts/$platform/*" > /dev/null; then
               core_missing+=("$platform")
             fi
